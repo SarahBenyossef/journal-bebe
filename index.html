@@ -289,7 +289,7 @@ html[data-theme=dark] details.behav .doc{color:#f3a9be}
     <button data-type="sleep" id="qb-sleep"><span class="t-sleep" data-ico="sleep"></span><b>Dodo</b></button>
     <button data-type="breast" id="qb-breast"><span class="t-breast" data-ico="breast"></span><b>Tétée</b></button>
     <button data-type="bottle"><span class="t-bottle" data-ico="bottle"></span><b>Biberon</b></button>
-    <button data-type="solid"><span class="t-solid" data-ico="solid"></span><b>Diversification</b></button>
+    <button data-type="solid"><span class="t-solid" data-ico="solid"></span><b>Repas</b></button>
     <button data-type="diaper"><span class="t-diaper" data-ico="diaper"></span><b>Couche</b></button>
     <button data-type="health"><span class="t-med" data-ico="health"></span><b>Santé</b></button>
     <button data-type="growth"><span class="t-growth" data-ico="growth"></span><b>Mesures</b></button>
@@ -382,7 +382,7 @@ const TYPES = {
   sleep:  { icon: IC('sleep'), label: 'Dodo', timer: true, fields: ['start', 'end', 'note'] },
   breast: { icon: IC('breast'), label: 'Tétée', timer: true, fields: ['side', 'start', 'end'] },
   bottle: { icon: IC('bottle'), label: 'Biberon', timer: true, fields: ['start', 'end', 'amount', 'note'] },
-  solid:  { icon: IC('solid'), label: 'Diversification', fields: ['food', 'start', 'texture', 'qty', 'unit', 'reaction', 'note'] },
+  solid:  { icon: IC('solid'), label: 'Repas', fields: ['food', 'start', 'texture', 'qty', 'unit', 'reaction', 'note'] },
   diaper: { icon: IC('diaper'), label: 'Couche', fields: ['diaper', 'start'] },
   med:    { icon: IC('med'), label: 'Médicament', fields: ['start', 'med', 'note'] },
   fever:  { icon: IC('fever'), label: 'Température', fields: ['start', 'temp'] },
@@ -410,7 +410,7 @@ function describe(e) {
     case 'sleep': return (e.end ? `Dodo · ${dur(e.end - e.start)}` : 'Dodo en cours') + (e.note ? ` · ${e.note}` : '');
     case 'breast': return `Tétée ${sideName(e.side)}` + (e.end ? ` · ${dur(e.end - e.start)}` : ' en cours');
     case 'bottle': return 'Biberon' + (!e.end ? ' en cours' : e.end > e.start ? ` · ${dur(e.end - e.start)}` : '') + (e.amount ? ` · ${e.amount} ml` : '') + (e.note ? ` · ${e.note}` : '');
-    case 'solid': return 'Diversification' + [e.food, TEXTURE[e.texture], e.qty ? e.qty + ' ' + (UNIT[e.unit] || '') : '', REACTION[e.reaction], e.note].filter(Boolean).map(x => ' · ' + x).join('');
+    case 'solid': return 'Repas' + [e.food, TEXTURE[e.texture], e.qty ? e.qty + ' ' + (UNIT[e.unit] || '') : '', REACTION[e.reaction], e.note].filter(Boolean).map(x => ' · ' + x).join('');
     case 'diaper': return 'Couche · ' + ({ pipi: 'pipi', caca: 'caca', deux: 'pipi + caca' }[e.diaper] || '');
     case 'med': return 'Médicament' + (e.med ? ` · ${e.med}` : '') + (e.note ? ` (${e.note})` : '');
     case 'cry': return e.end ? `Pleurs · ${dur(e.end - e.start)}` : 'Pleure'; 
