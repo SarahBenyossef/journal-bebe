@@ -199,12 +199,32 @@ header>div:first-child{flex:1;min-width:0}
 .mrow b{display:block;font-size:16px}.mrow small{display:block;color:var(--mute);font-size:13px;font-weight:700;line-height:1.3}
 .mrow .chev{margin-inline-start:auto;color:var(--mute);font-size:24px;line-height:1}
 html[dir=rtl] .mrow .chev{transform:scaleX(-1)}
+.ico{width:24px;height:24px;display:block}
+.t-sleep{color:#7a63b8}.t-breast{color:#c2556f}.t-bottle{color:#3d6f99}.t-solid{color:#a8781a}.t-diaper{color:#3f7a5a}.t-med{color:#c0653f}.t-fever{color:#c2556f}.t-growth{color:#5f7f35}
+html[data-theme=dark] .t-sleep{color:#cbbaf2}html[data-theme=dark] .t-breast,html[data-theme=dark] .t-fever{color:#f3a9be}html[data-theme=dark] .t-bottle{color:#a3cbef}html[data-theme=dark] .t-solid{color:#ecc97c}html[data-theme=dark] .t-diaper{color:#a2d5b7}html[data-theme=dark] .t-med{color:#f1b392}html[data-theme=dark] .t-growth{color:#c4dca2}
+.tl .ic .ico{width:20px;height:20px}.nic .ico{width:22px;height:22px}
+.chip .ico,.stat small .ico,.gauge .top .ico{display:inline-block;width:17px;height:17px;vertical-align:-3px;color:var(--rose-d)}
+h2 .ico{display:inline-block;width:24px;height:24px;vertical-align:-3px;color:var(--rose-d)}
+.foods span i .ico{width:28px;height:28px;margin:0 auto;color:var(--rose-d)}
+.tabbar button span{filter:none;opacity:1;color:var(--mute)}.tabbar button.on span{color:var(--rose-d)}
+.tabbar button span .ico{width:25px;height:25px}
+.tabbar .mic i{display:grid;place-items:center;color:#fff}.tabbar .mic .ico{width:28px;height:28px}
+html[data-theme=dark] .grid button.on{background:linear-gradient(160deg,#4b2c42,#3a3150);border-color:#6e4459}
+.predict .clockbig{font-variant-numeric:tabular-nums}
+.predict button .ico{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-inline-end:4px}
+.acts{margin-top:14px;display:grid;gap:8px;position:relative}
+.actrow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.6);border-radius:18px;padding:8px 10px}
+html[data-theme=dark] .actrow{background:rgba(255,255,255,.07)}
+.actrow .ic{width:38px;height:38px;flex:none}
+.actrow .d{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.actrow .d small{color:var(--mute);font-size:12px}
+.actrow .clock{font-size:18px}
+.predict .actrow button{margin:0;padding:8px 14px}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div><div class="titleline"><span class="kicker">le petit journal de</span><h1 id="babyName"></h1><span class="babyic" id="babyIc"></span></div>
+    <div><div class="titleline"><span class="kicker">Le petit journal de</span><h1 id="babyName"></h1><span class="babyic" id="babyIc"></span></div>
       <div class="agerow"><div class="sub" id="babyAge"></div><div class="langsw" id="langSw" aria-label="Langue" translate="no"><button type="button" data-lang="he">HE</button><button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button></div></div></div>
   </header>
   <div id="view-home" class="view">
@@ -215,14 +235,14 @@ html[dir=rtl] .mrow .chev{transform:scaleX(-1)}
   <div id="active"></div>
 
   <div class="grid">
-    <button data-type="sleep" id="qb-sleep"><span class="t-sleep">😴</span><b>Dodo</b></button>
-    <button data-type="breast" id="qb-breast"><span class="t-breast">🤱</span><b>Tétée</b></button>
-    <button data-type="bottle"><span class="t-bottle">🍼</span><b>Biberon</b></button>
-    <button data-type="solid"><span class="t-solid">🥣</span><b>Solide</b></button>
-    <button data-type="diaper"><span class="t-diaper">🧷</span><b>Couche</b></button>
-    <button data-type="med"><span class="t-med">💊</span><b>Médicament</b></button>
-    <button data-type="fever"><span class="t-fever">🌡️</span><b>Fièvre</b></button>
-    <button data-type="growth"><span class="t-growth">📏</span><b>Mesures</b></button>
+    <button data-type="sleep" id="qb-sleep"><span class="t-sleep" data-ico="sleep"></span><b>Dodo</b></button>
+    <button data-type="breast" id="qb-breast"><span class="t-breast" data-ico="breast"></span><b>Tétée</b></button>
+    <button data-type="bottle"><span class="t-bottle" data-ico="bottle"></span><b>Biberon</b></button>
+    <button data-type="solid"><span class="t-solid" data-ico="solid"></span><b>Solide</b></button>
+    <button data-type="diaper"><span class="t-diaper" data-ico="diaper"></span><b>Couche</b></button>
+    <button data-type="med"><span class="t-med" data-ico="med"></span><b>Médicament</b></button>
+    <button data-type="fever"><span class="t-fever" data-ico="fever"></span><b>Fièvre</b></button>
+    <button data-type="growth"><span class="t-growth" data-ico="growth"></span><b>Mesures</b></button>
   </div>
 
   <div class="card" id="guide"></div>
@@ -240,7 +260,7 @@ html[dir=rtl] .mrow .chev{transform:scaleX(-1)}
 
   <p class="sub foot">Les données restent uniquement sur cet appareil.<br>Pense à faire une sauvegarde de temps en temps (⚙️ → Exporter).</p>
 </main>
-<nav class="tabbar"><button data-tab="home" class="on"><span>🏠</span>Accueil</button><button data-tab="summary"><span>📊</span>Résumé</button><button class="mic" id="micBtn" aria-label="Dicter">🎙️</button><button data-tab="journal" id="tabJournal"><span>🥕</span>Aliments</button><button id="settingsBtn"><span>⚙️</span>Réglages</button></nav>
+<nav class="tabbar"><button data-tab="home" class="on"><span data-ico="home"></span>Accueil</button><button data-tab="summary"><span data-ico="chart"></span>Résumé</button><button class="mic" id="micBtn" aria-label="Dicter"><i data-ico="mic"></i></button><button data-tab="journal" id="tabJournal"><span data-ico="food"></span>Aliments</button><button id="settingsBtn"><span data-ico="sliders"></span>Réglages</button></nav>
 
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toast"></div>
@@ -279,15 +299,38 @@ let toastTimer;
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200); }
 
 /* ---------- Types d'entrées ---------- */
+// Icônes dessinées au trait (pas d'emoji), couleur = couleur du texte
+const ICON = {
+  sleep: '<path d="M19.5 14.5A7.8 7.8 0 1 1 9.5 4.5a6.3 6.3 0 0 0 10 10z"/><path d="M15 3.5h3.5L15 7.5h3.5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/>',
+  bottle: '<path d="M9 6h6"/><path d="M10 6c0-2 .8-3.5 2-3.5S14 4 14 6"/><path d="M8 8.5C8 7.1 9.1 6 10.5 6h3C14.9 6 16 7.1 16 8.5V19a2.5 2.5 0 0 1-2.5 2.5h-3A2.5 2.5 0 0 1 8 19z"/><path d="M8 11.5h3M8 15h3"/>',
+  breast: '<path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4c0 5.2-7 9.6-7 9.6z"/>',
+  solid: '<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 20.5h6"/><path d="M13.5 8.5 18.5 3.5"/>',
+  diaper: '<path d="M3.5 6.5h17v4.5c-3.3 0-5.6 2.6-6 6.5h-5c-.4-3.9-2.7-6.5-6-6.5z"/><path d="M3.5 9h17"/><path d="M12 12.5c-.9-.9-2.2-.2-1.6.8.4.6 1.6 1.3 1.6 1.3s1.2-.7 1.6-1.3c.6-1-.7-1.7-1.6-.8z" stroke-width="1.3"/>',
+  med: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M10 9.1 14 14.9"/>',
+  fever: '<path d="M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0z"/><path d="M12 9.5v6.5"/>',
+  growth: '<rect x="2.5" y="8" width="19" height="8" rx="2"/><path d="M6.5 8v3M10 8v4.5M13.5 8v3M17 8v4.5"/>',
+  check: '<path d="M5 12.5 9.5 17 19 7.5"/>',
+  home: '<path d="M4 11 12 4l8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
+  chart: '<path d="M4 20h16"/><path d="M7 16.5v-4M12 16.5V7M17 16.5v-6"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
+  food: '<path d="M12 7.5c-2-1.5-7-1.5-7 4.5 0 5 3 8.5 5 8.5 1 0 1.3-.5 2-.5s1 .5 2 .5c2 0 5-3.5 5-8.5 0-6-5-6-7-4.5z"/><path d="M12 7.5c0-2 1-3.5 2.5-4"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.4-1.3-1.8-1.3-3 0-1 .8-1.8 1.9-1.8H17a4 4 0 0 0 4-4C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+  family: '<circle cx="8.5" cy="8" r="3"/><circle cx="16.5" cy="9.5" r="2.5"/><path d="M3 20c0-3.3 2.5-6 5.5-6s5.5 2.7 5.5 6M13.5 20c.2-2.6 1.6-4.6 3.5-4.6s3.3 2 3.5 4.6"/>',
+  baby: '<circle cx="12" cy="13" r="8"/><path d="M12.3 5c-1.7-1.7-4 .1-2.6 1.7.9 1 2.3.3 1.9-.9"/><circle cx="9.3" cy="12.5" r=".8" fill="currentColor"/><circle cx="14.7" cy="12.5" r=".8" fill="currentColor"/><path d="M10 16q2 1.8 4 0"/>'
+};
+const IC = k => `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k] || ''}</svg>`;
 const TYPES = {
-  sleep:  { icon: '😴', label: 'Dodo', timer: true, fields: ['start', 'end', 'note'] },
-  breast: { icon: '🤱', label: 'Tétée', timer: true, fields: ['side', 'start', 'end'] },
-  bottle: { icon: '🍼', label: 'Biberon', timer: true, fields: ['start', 'end', 'amount', 'note'] },
-  solid:  { icon: '🥣', label: 'Solide', fields: ['food', 'start', 'texture', 'qty', 'unit', 'reaction', 'note'] },
-  diaper: { icon: '🧷', label: 'Couche', fields: ['diaper', 'start'] },
-  med:    { icon: '💊', label: 'Médicament', fields: ['start', 'med', 'note'] },
-  fever:  { icon: '🌡️', label: 'Température', fields: ['start', 'temp'] },
-  growth: { icon: '📏', label: 'Mesures', fields: ['start', 'weight', 'height', 'head'] }
+  sleep:  { icon: IC('sleep'), label: 'Dodo', timer: true, fields: ['start', 'end', 'note'] },
+  breast: { icon: IC('breast'), label: 'Tétée', timer: true, fields: ['side', 'start', 'end'] },
+  bottle: { icon: IC('bottle'), label: 'Biberon', timer: true, fields: ['start', 'end', 'amount', 'note'] },
+  solid:  { icon: IC('solid'), label: 'Solide', fields: ['food', 'start', 'texture', 'qty', 'unit', 'reaction', 'note'] },
+  diaper: { icon: IC('diaper'), label: 'Couche', fields: ['diaper', 'start'] },
+  med:    { icon: IC('med'), label: 'Médicament', fields: ['start', 'med', 'note'] },
+  fever:  { icon: IC('fever'), label: 'Température', fields: ['start', 'temp'] },
+  growth: { icon: IC('growth'), label: 'Mesures', fields: ['start', 'weight', 'height', 'head'] }
 };
 const sideName = s => s === 'G' ? 'gauche' : s === 'D' ? 'droite' : '';
 const ACTIVE_LABEL = { sleep: () => 'Dort', breast: e => 'Tétée ' + sideName(e.side), bottle: e => 'Biberon' + (e.amount ? ' · ' + e.amount + ' ml' : '') };
@@ -377,9 +420,15 @@ function napWindow() {
   return { target, lo: target - spread * MIN, hi: target + spread * MIN, src };
 }
 function renderPredict() {
+  predictCore();
+  const el = $('#predict'), acts = state.events.filter(e => TYPES[e.type]?.timer && !e.end && e.type !== 'sleep');
+  if (acts.length) el.insertAdjacentHTML('beforeend', `<div class="acts">${acts.map(e => `<div class="actrow"><span class="ic t-${e.type}">${TYPES[e.type].icon}</span><div class="d"><b>${esc(ACTIVE_LABEL[e.type](e))}</b><small>depuis ${hm(e.start)}</small></div><span class="clock" data-since="${e.start}">${clock(Date.now() - e.start)}</span><button type="button" data-stop="${e.id}">Stop</button></div>`).join('')}</div>`);
+}
+function predictCore() {
   const el = $('#predict'), now = Date.now();
-  if (activeOf('sleep')) {
-    el.innerHTML = `<div class="label">Prochain dodo</div><div class="big">Chut… il dort</div><div class="sub">Appuie sur « Réveil » quand il se réveille.</div>`;
+  const sa = activeOf('sleep');
+  if (sa) {
+    el.innerHTML = `<div class="label">Dodo en cours</div><div class="big clockbig" data-since="${sa.start}">${clock(now - sa.start)}</div><div class="sub">Chut… il dort · depuis ${hm(sa.start)}</div><button type="button" data-stop="${sa.id}">${IC('sun')}Réveil</button>`;
     return;
   }
   const sl = completedSleeps(), last = sl[sl.length - 1];
@@ -417,24 +466,20 @@ function render() {
   renderActive(); renderPredict(); renderDay(); renderJournal(); renderSummary(); renderGuide(); renderBanner(); renderInvite();
   const tl = tilesOn(), jOn = journalOn();
   document.querySelectorAll('.grid [data-type]').forEach(b => b.style.display = tl.includes(b.dataset.type) ? '' : 'none');
+  const nT = tl.filter(k => TYPES[k]).length || 1; $('.grid').style.gridTemplateColumns = `repeat(${nT <= 4 ? nT : Math.ceil(nT / 2)},minmax(0,1fr))`;
   $('#tabJournal').style.visibility = jOn ? '' : 'hidden';
   if (!jOn && !$('#view-journal').hidden) showTab('home');
   scheduleNotifs();
 }
 function renderActive() {
   const act = state.events.filter(e => TYPES[e.type]?.timer && !e.end);
-  $('#active').innerHTML = act.map(e => `
-    <div class="card active ${e.type}">
-      <div><div class="big">${TYPES[e.type].icon} ${ACTIVE_LABEL[e.type](e)}</div><div class="sub">depuis ${hm(e.start)}</div></div>
-      <div class="clock" data-since="${e.start}">${clock(Date.now() - e.start)}</div>
-      <button class="primary" data-stop="${e.id}">Stop</button>
-    </div>`).join('');
+  $('#active').innerHTML = '';
   const sb = $('#qb-sleep'), on = !!activeOf('sleep');
-  sb.classList.toggle('on', on); sb.innerHTML = on ? '<span class="t-butter t-solid">☀️</span><b>Réveil</b>' : '<span class="t-sleep">😴</span><b>Dodo</b>';
+  sb.classList.toggle('on', on); sb.innerHTML = on ? `<span class="t-solid">${IC('sun')}</span><b>Réveil</b>` : `<span class="t-sleep">${IC('sleep')}</span><b>Dodo</b>`;
   const bb = $('#qb-breast'), bon = !!activeOf('breast');
-  bb.classList.toggle('on', bon); bb.innerHTML = bon ? '<span class="t-breast" style="color:#c2556f;font-weight:800">✓</span><b>Fin tétée</b>' : '<span class="t-breast">🤱</span><b>Tétée</b>';
+  bb.classList.toggle('on', bon); bb.innerHTML = bon ? `<span class="t-breast">${IC('check')}</span><b>Fin tétée</b>` : `<span class="t-breast">${IC('breast')}</span><b>Tétée</b>`;
   const btl = document.querySelector('[data-type="bottle"]'), btlon = !!activeOf('bottle');
-  btl.classList.toggle('on', btlon); btl.innerHTML = btlon ? '<span class="t-bottle" style="color:#3d6f99;font-weight:800">✓</span><b>Fin biberon</b>' : '<span class="t-bottle">🍼</span><b>Biberon</b>';
+  btl.classList.toggle('on', btlon); btl.innerHTML = btlon ? `<span class="t-bottle">${IC('check')}</span><b>Fin biberon</b>` : `<span class="t-bottle">${IC('bottle')}</span><b>Biberon</b>`;
 }
 function renderDay() {
   const now = Date.now(), today = startOfDay(now), d0 = viewDay, d1 = startOfDay(d0 + 26 * HOUR);
@@ -447,7 +492,7 @@ function renderDay() {
   const feeds = evs.filter(e => e.type === 'breast' || e.type === 'bottle').length;
   const ml = evs.filter(e => e.type === 'bottle').reduce((t, e) => t + (+e.amount || 0), 0);
   const diapers = evs.filter(e => e.type === 'diaper').length;
-  $('#summary').innerHTML = `<span class="chip">😴 ${dur(sleepMs)}</span><span class="chip">🍼 ${feeds} repas${ml ? ` · ${ml} ml` : ''}</span><span class="chip">🧷 ${diapers}</span>`;
+  $('#summary').innerHTML = `<span class="chip">${IC('sleep')} ${dur(sleepMs)}</span><span class="chip">${IC('bottle')} ${feeds} repas${ml ? ` · ${ml} ml` : ''}</span><span class="chip">${IC('diaper')} ${diapers}</span>`;
   $('#timeline').innerHTML = evs.length ? evs.map(e => `
     <li data-id="${e.id}"><span class="t">${hm(e.start)}</span><span class="ic t-${e.type}">${TYPES[e.type]?.icon || ''}</span><span class="d">${esc(describe(e))}</span><span class="chev">›</span></li>`).join('')
     : `<li class="empty" style="cursor:default">Rien de noté ce jour-là.</li>`;
@@ -764,11 +809,11 @@ function renderSummary() {
   if (!days.some(x => x.d0 === sumDay)) sumDay = today;
   const sel = days.find(x => x.d0 === sumDay), n = v => v.toLocaleString(LOC(), { maximumFractionDigits: 1 });
   el.innerHTML = `<div class="card predict"><div class="label">7 derniers jours</div><div class="big">Moyennes par jour</div><div class="sub">calculées sur les jours complets notés</div></div>
-  <div class="stats"><div class="stat"><small>😴 Sommeil</small><b>${past.length ? dur(avg(x => x.sleepMs)) : '—'}</b></div><div class="stat"><small>🍼 Lait</small><b>${past.length ? Math.round(avg(x => x.ml)) + ' ml' : '—'}</b></div><div class="stat"><small>🍽️ Repas</small><b>${past.length ? n(avg(x => x.feeds)) : '—'}</b></div><div class="stat"><small>🧷 Couches</small><b>${past.length ? n(avg(x => x.diapers)) : '—'}</b></div></div>
+  <div class="stats"><div class="stat"><small>${IC('sleep')} Sommeil</small><b>${past.length ? dur(avg(x => x.sleepMs)) : '—'}</b></div><div class="stat"><small>${IC('bottle')} Lait</small><b>${past.length ? Math.round(avg(x => x.ml)) + ' ml' : '—'}</b></div><div class="stat"><small>🍽️ Repas</small><b>${past.length ? n(avg(x => x.feeds)) : '—'}</b></div><div class="stat"><small>🧷 Couches</small><b>${past.length ? n(avg(x => x.diapers)) : '—'}</b></div></div>
   <div class="card"><div class="daynav"><strong>Jour par jour</strong></div><p class="sub">Appuie sur un jour pour voir son détail.</p>
   ${days.map(x => `<div class="sumrow ${x.d0 === sumDay ? 'sel' : ''}" data-day="${x.d0}"><span class="sl">${lbl(x)}</span><span class="bars"><span class="minibar sleep" style="width:${Math.round(x.sleepMs / maxS * 100)}%"></span><span class="minibar milk" style="width:${Math.round(x.ml / maxM * 100)}%"></span></span><span class="sv">${dur(x.sleepMs)}<br>${x.ml} ml · 🧷 ${x.diapers}</span></div>`).join('')}
   <p class="src"><span class="dot sleep"></span>sommeil <span class="dot milk"></span>lait</p></div>
-  <div class="card"><div class="daynav"><strong>${lbl(sel)}</strong></div><div class="chips"><span class="chip">😴 ${dur(sel.sleepMs)}</span><span class="chip">🍼 ${sel.feeds} repas${sel.ml ? ' · ' + sel.ml + ' ml' : ''}</span><span class="chip">🧷 ${sel.diapers}</span></div><ul class="tl">${sel.evs.length ? sel.evs.map(tlItem).join('') : `<li class="empty" style="cursor:default">Rien de noté ce jour-là.</li>`}</ul></div>`;
+  <div class="card"><div class="daynav"><strong>${lbl(sel)}</strong></div><div class="chips"><span class="chip">${IC('sleep')} ${dur(sel.sleepMs)}</span><span class="chip">${IC('bottle')} ${sel.feeds} repas${sel.ml ? ' · ' + sel.ml + ' ml' : ''}</span><span class="chip">🧷 ${sel.diapers}</span></div><ul class="tl">${sel.evs.length ? sel.evs.map(tlItem).join('') : `<li class="empty" style="cursor:default">Rien de noté ce jour-là.</li>`}</ul></div>`;
   el.querySelectorAll('.sumrow').forEach(r => r.onclick = () => { sumDay = +r.dataset.day; renderSummary(); });
 }
 
@@ -805,9 +850,9 @@ function renderGuide() {
   const h = v => v.toLocaleString(LOC(), { maximumFractionDigits: 1 });
   let html = '<div class="daynav"><strong>Repères du jour</strong></div>';
   if (tilesOn().includes('bottle')) html += target
-    ? `<div class="gauge"><div class="top"><span>🍼 Lait aujourd'hui</span><span>${ml} / ~${target} ml</span></div><div class="bar"><i style="width:${Math.min(100, ml / target * 100)}%"></i></div></div>`
-    : `<div class="gauge"><div class="top"><span>🍼 Lait aujourd'hui</span><span>${ml} ml</span></div><p class="sub">${d > 365 ? "Après 1 an, le lait n'est plus l'aliment principal." : 'Ajoute son poids dans ⚙️ Réglages pour voir la quantité conseillée.'}</p></div>`;
-  html += `<div class="gauge"><div class="top"><span>😴 Sommeil sur 24 h</span><span>${h(sl)} h${sr ? ` · repère ${sr[0]}–${sr[1]} h` : ''}</span></div>${sr ? `<div class="bar"><span class="band" style="inset-inline-start:${sr[0] / 18 * 100}%;width:${(sr[1] - sr[0]) / 18 * 100}%"></span><i style="width:${Math.min(100, sl / 18 * 100)}%"></i></div>` : ''}</div>`;
+    ? `<div class="gauge"><div class="top"><span>${IC('bottle')} Lait aujourd'hui</span><span>${ml} / ~${target} ml</span></div><div class="bar"><i style="width:${Math.min(100, ml / target * 100)}%"></i></div></div>`
+    : `<div class="gauge"><div class="top"><span>${IC('bottle')} Lait aujourd'hui</span><span>${ml} ml</span></div><p class="sub">${d > 365 ? "Après 1 an, le lait n'est plus l'aliment principal." : 'Ajoute son poids dans ⚙️ Réglages pour voir la quantité conseillée.'}</p></div>`;
+  html += `<div class="gauge"><div class="top"><span>${IC('sleep')} Sommeil sur 24 h</span><span>${h(sl)} h${sr ? ` · repère ${sr[0]}–${sr[1]} h` : ''}</span></div>${sr ? `<div class="bar"><span class="band" style="inset-inline-start:${sr[0] / 18 * 100}%;width:${(sr[1] - sr[0]) / 18 * 100}%"></span><i style="width:${Math.min(100, sl / 18 * 100)}%"></i></div>` : ''}</div>`;
   html += `<div class="tip">${esc(tipFor(d))}</div><p class="src">Repères indicatifs (AAP, AASM) : ils ne remplacent pas l'avis de ton pédiatre.</p>`;
   el.innerHTML = html;
 }
@@ -1198,11 +1243,11 @@ async function openNotifs() {
       ${Notification.permission === 'denied' ? `<p class="sub">Les notifications sont bloquées. Va dans les Réglages de l'iPhone → Notifications → Bébé → Autoriser, puis reviens ici.</p>` : ''}`;
   else body = `<form id="nf">
       <div class="nsec">
-        <label class="nhead"><span class="nic t-sleep">😴</span><span class="ntx"><b>Dodo</b><small>Alerte avant la fenêtre de sommeil</small></span><span class="nsw"><input type="checkbox" name="nap" ${n.nap ? 'checked' : ''}><i></i></span></label>
+        <label class="nhead"><span class="nic t-sleep">${IC('sleep')}</span><span class="ntx"><b>Dodo</b><small>Alerte avant la fenêtre de sommeil</small></span><span class="nsw"><input type="checkbox" name="nap" ${n.nap ? 'checked' : ''}><i></i></span></label>
         <label class="nopt">Prévenir<select name="napLead">${[0, 5, 10, 15, 20].map(v => `<option value="${v}" ${+n.napLead === v ? 'selected' : ''}>${v ? v + ' min avant' : 'Au début de la fenêtre'}</option>`).join('')}</select></label>
       </div>
       <div class="nsec">
-        <label class="nhead"><span class="nic t-bottle">🍼</span><span class="ntx"><b>Biberon</b><small>Alerte quand c'est bientôt l'heure du biberon</small></span><span class="nsw"><input type="checkbox" name="bottle" ${n.bottle ? 'checked' : ''}><i></i></span></label>
+        <label class="nhead"><span class="nic t-bottle">${IC('bottle')}</span><span class="ntx"><b>Biberon</b><small>Alerte quand c'est bientôt l'heure du biberon</small></span><span class="nsw"><input type="checkbox" name="bottle" ${n.bottle ? 'checked' : ''}><i></i></span></label>
         <div class="nopt"><label>Temps entre deux biberons<select name="bottleEvery">${[['auto', 'Automatique'], ['2', '2 h'], ['2.5', '2 h 30'], ['3', '3 h'], ['3.5', '3 h 30'], ['4', '4 h']].map(([v, l]) => `<option value="${v}" ${String(n.bottleEvery) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
         <p class="sub">Automatique : d'après ses biberons des 7 derniers jours (3 h tant qu'il n'y en a pas assez).</p></div>
       </div>
@@ -1249,9 +1294,9 @@ async function openNotifs() {
 function openSettings() {
   const row = (id, ic, cls, title, sub) => `<button type="button" class="mrow" id="${id}"><span class="nic ${cls}">${ic}</span><span><b>${title}</b><small>${sub}</small></span><span class="chev">›</span></button>`;
   showModal(`<h2>⚙️ Réglages</h2>
-    ${row('mPerso', '👶', 't-sleep', 'Espace perso', 'Prénom, date de naissance, poids, ma famille' + (inFamily() ? ' ✓' : ''))}
-    ${row('mDisplay', '🎨', 't-bottle', 'Affichage et données', 'Langue, thème, boutons de l\'accueil, sauvegarde')}
-    ${row('mNotif', '🔔', 't-solid', 'Notifications', notifCfg().on ? 'Activées ✓' : 'Dodo et biberon')}
+    ${row('mPerso', IC('baby'), 't-sleep', 'Espace perso', 'Prénom, date de naissance, poids, ma famille' + (inFamily() ? ' ✓' : ''))}
+    ${row('mDisplay', IC('palette'), 't-bottle', 'Affichage et données', 'Langue, thème, boutons de l\'accueil, sauvegarde')}
+    ${row('mNotif', IC('bell'), 't-solid', 'Notifications', notifCfg().on ? 'Activées ✓' : 'Dodo et biberon')}
     <div class="row"><button type="button" id="cancel">Fermer</button></div>`);
   $('#cancel').onclick = closeModal;
   $('#mPerso').onclick = openPerso;
@@ -1267,7 +1312,7 @@ function openPerso() {
       <div class="foods sexes"><label><input type="radio" name="sex" value="g" ${s.sex === 'g' ? 'checked' : ''}><span><i>${babySvg('g')}</i>Garçon</span></label><label><input type="radio" name="sex" value="f" ${s.sex === 'f' ? 'checked' : ''}><span><i>${babySvg('f')}</i>Fille</span></label></div>
       <label>Date de naissance<input type="date" name="birth" value="${esc(s.birth)}"></label>
       <label>Poids actuel (kg)<input type="number" inputmode="decimal" step="0.01" min="0" name="weight" value="${esc(s.weight || '')}"></label><p class="sub" style="margin-top:-6px">Sert à calculer la quantité de lait conseillée.</p>
-      <button type="button" class="mrow" id="mFam"><span class="nic t-diaper">👨‍👩‍👧</span><span><b>Ma famille</b><small>${inFamily() ? esc(cloud().familyName || 'Famille') + ' ✓' : 'Partager avec ton conjoint ou la nounou'}</small></span><span class="chev">›</span></button>
+      <button type="button" class="mrow" id="mFam"><span class="nic t-diaper">${IC('family')}</span><span><b>Ma famille</b><small>${inFamily() ? esc(cloud().familyName || 'Famille') + ' ✓' : 'Partager avec ton conjoint ou la nounou'}</small></span><span class="chev">›</span></button>
       <div class="row"><button type="button" id="back">‹ Retour</button><button type="submit" class="primary">Enregistrer</button></div>
     </form>`);
   $('#back').onclick = openSettings;
@@ -1287,7 +1332,7 @@ function openDisplay() {
       <label>Langue<select name="lang">${[['fr', 'Français'], ['en', 'English'], ['he', 'עברית']].map(([v, l]) => `<option value="${v}" ${(s.lang || 'fr') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label>Thème<select name="theme">${[['auto', 'Automatique'], ['light', 'Clair'], ['dark', 'Sombre']].map(([v, l]) => `<option value="${v}" ${(s.theme || 'auto') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <div class="foodcat">Sur l'accueil</div><p class="sub">Choisis les boutons que tu veux voir.</p>
-      <div class="foods">${Object.entries(TYPES).map(([k, t]) => `<label><input type="checkbox" name="tile" value="${k}" ${tilesOn().includes(k) ? 'checked' : ''}><span><i>${k === 'solid' ? '🥕' : t.icon}</i>${k === 'solid' ? 'Diversification' : t.label}</span></label>`).join('')}</div><p class="sub" style="margin-top:-2px">Diversification ajoute le bouton Solide et l'onglet Aliments.</p>
+      <div class="foods">${Object.entries(TYPES).map(([k, t]) => `<label><input type="checkbox" name="tile" value="${k}" ${tilesOn().includes(k) ? 'checked' : ''}><span><i>${t.icon}</i>${k === 'solid' ? 'Diversification' : t.label}</span></label>`).join('')}</div><p class="sub" style="margin-top:-2px">Diversification ajoute le bouton Solide et l'onglet Aliments.</p>
       <div class="foodcat">Données</div>
       <label>Effacer automatiquement les anciennes données<select name="keepDays">${[['0', 'Jamais'], ['14', 'Après 14 jours'], ['30', 'Après 30 jours'], ['90', 'Après 90 jours']].map(([v, l]) => `<option value="${v}" ${String(s.keepDays || 0) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label><p class="sub" style="margin-top:-6px">Les repas solides et les mesures sont toujours gardés.</p>
       <div class="row"><button type="button" id="back">‹ Retour</button><button type="submit" class="primary">Enregistrer</button></div>
@@ -1310,13 +1355,13 @@ function openDisplay() {
   if ($('#wipe')) $('#wipe').onclick = () => { if (confirm('Effacer TOUTES les données ? Fais un export avant si besoin.') && confirm('Vraiment tout effacer ?')) { state.events = []; save(); closeModal(); render(); toast('Données effacées'); } };
 }
 function babySvg(sex) {
-  const pc = sex === 'g' ? '#6FAEEB' : sex === 'f' ? '#F27FA0' : '#F2BE5C';
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="22" r="14" fill="#FFE3CF" stroke="#F0C2A3"/>`
-    + `<path d="M20.5 8.5c-3.2-.4-4.6 2.6-2.6 4.2 1.3 1 3.2.3 3-1.4" fill="none" stroke="#B9805A" stroke-width="1.6" stroke-linecap="round"/>`
-    + `<path d="M13.5 20.5q2 2.2 4 0M22.5 20.5q2 2.2 4 0" fill="none" stroke="#6B4A3A" stroke-width="1.5" stroke-linecap="round"/>`
-    + `<ellipse cx="12.3" cy="25.5" rx="2.3" ry="1.5" fill="#F7A3B5" opacity=".75"/><ellipse cx="27.7" cy="25.5" rx="2.3" ry="1.5" fill="#F7A3B5" opacity=".75"/>`
-    + `<circle cx="20" cy="29" r="3.8" fill="${pc}"/><circle cx="20" cy="29" r="1.5" fill="#fff" opacity=".85"/>`
-    + (sex === 'f' ? `<path d="M28.5 10.5 34 7v7zM28.5 10.5 23 7v7z" fill="#F27FA0"/><circle cx="28.5" cy="10.5" r="1.8" fill="#E25882"/>` : '')
+  const c = sex === 'g' ? '#5E9BD8' : sex === 'f' ? '#E06C93' : '#D97A9A';
+  return `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="26.5" r="15" fill="none" stroke="${c}" stroke-width="2.4"/>`
+    + `<path d="M24.5 11.5c-3.2-3.2-7.4.2-4.8 3.2 1.7 1.9 4.3.5 3.6-1.7" stroke="${c}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    + `<circle cx="18.5" cy="25" r="1.8" fill="${c}"/><circle cx="29.5" cy="25" r="1.8" fill="${c}"/>`
+    + `<path d="M20 31q4 3.6 8 0" stroke="${c}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+    + `<ellipse cx="15" cy="30" rx="2.4" ry="1.5" fill="${c}" opacity=".25"/><ellipse cx="33" cy="30" rx="2.4" ry="1.5" fill="${c}" opacity=".25"/>`
+    + (sex === 'f' ? `<path d="M31 12.5 36 9.5v6zM31 12.5 26 9.5v6z" fill="${c}"/>` : '')
     + `</svg>`;
 }
 function setLang(l) {
@@ -1387,6 +1432,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 
 applyRetention();
 applyTheme();
+document.querySelectorAll('[data-ico]').forEach(x => x.innerHTML = IC(x.dataset.ico));
 render();
 applyLang();
 loadSupabase();
