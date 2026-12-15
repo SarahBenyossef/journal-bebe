@@ -1,7 +1,7 @@
 // Journal bébé : fonctionnement hors ligne.
 // La page est toujours rechargée depuis internet quand c'est possible (pour avoir la dernière version),
 // et la copie enregistrée sert de secours sans connexion.
-const CACHE = 'journal-bebe-v7';
+const CACHE = 'journal-bebe-v8';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])));
@@ -30,7 +30,7 @@ self.addEventListener('fetch', e => {
       fetch(req).then(res => putInCache(req, res))
         .catch(() => caches.match(req, { ignoreSearch: true }).then(m => m || caches.match('./index.html')))
     );
-  } else if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
+  } else if (/fonts\.(googleapis|gstatic)\.com$|^cdn\.jsdelivr\.net$/.test(url.hostname)) {
     e.respondWith(caches.match(req).then(m => m || fetch(req).then(res => putInCache(req, res))));
   }
 });
