@@ -1104,7 +1104,7 @@ const clearInvite = () => { try { localStorage.removeItem(INV_KEY); } catch (e) 
   try { localStorage.setItem(INV_KEY, c); } catch (e) {}
   // si la personne ajoute l'appli à l'écran d'accueil depuis ce lien, l'invitation la suit
   try {
-    const m = { name: 'Journal bébé', short_name: 'Bébé', start_url: inviteLink(c), scope: location.origin + location.pathname, display: 'standalone', background_color: '#fdf6f2', theme_color: '#fdf6f2', lang: 'fr' };
+    const m = { name: 'Journal bébé', short_name: 'Bebe', start_url: inviteLink(c), scope: location.origin + location.pathname, display: 'standalone', background_color: '#fdf6f2', theme_color: '#fdf6f2', lang: 'fr' };
     const l = document.querySelector('link[rel=manifest]'); if (l) l.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
   } catch (e) {}
 })();
