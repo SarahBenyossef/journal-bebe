@@ -98,6 +98,8 @@ ul.tl{list-style:none;margin:0;padding:0}
 .journal .hist span{display:block;font-size:13px;color:var(--mute);padding:2px 0}
 .ago{display:flex;gap:8px;margin-top:10px}
 .ago button{flex:1;padding:12px 4px;border-radius:999px;border:0;background:var(--blush);color:#8a5b6c;font-weight:800}
+.ago button.sel{background:var(--rose-d);color:#fff}
+.grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap;font-weight:700}
 #toast.show{opacity:1}
 .gear{background:var(--card);border:1px solid #fbeef0;border-radius:50%;width:46px;height:46px;font-size:20px;box-shadow:var(--shadow)}
@@ -316,11 +318,18 @@ function renderPredict() {
 
 /* ---------- Affichage ---------- */
 let viewDay = startOfDay(Date.now());
+const DEFAULT_TILES = ['sleep', 'bottle', 'diaper', 'growth'];
+const tilesOn = () => state.settings.tiles || DEFAULT_TILES;
+const journalOn = () => !!state.settings.journal;
 function render() {
   const s = state.settings;
   $('#babyName').textContent = s.name || 'bébé';
   $('#babyAge').textContent = s.birth ? ageText(s.birth) : '';
   renderActive(); renderPredict(); renderDay(); renderJournal();
+  const tl = tilesOn(), jOn = journalOn();
+  document.querySelectorAll('.grid [data-type]').forEach(b => b.style.display = tl.includes(b.dataset.type) ? '' : 'none');
+  document.querySelectorAll('.tabbar [data-tab]').forEach(b => b.style.visibility = jOn ? '' : 'hidden');
+  if (!jOn && !$('#view-journal').hidden) showTab('home');
 }
 function renderActive() {
   const act = state.events.filter(e => TYPES[e.type]?.timer && !e.end);
@@ -367,7 +376,7 @@ const FIELD = {
   start: (e, t) => `<label>${TYPES[t].timer ? 'Début' : 'Heure'}<input type="datetime-local" name="start" value="${toInput(e.start || Date.now())}" required></label>`,
   end: e => `<label>Fin <small>(vide = encore en cours)</small><input type="datetime-local" name="end" value="${e.end ? toInput(e.end) : ''}"></label>`,
   side: e => seg('side', [['G', 'Gauche'], ['D', 'Droite']], e.side || suggestSide()),
-  amount: e => num('Quantité (ml)', 'amount', e, 5) + `<div class="ago">${[60, 90, 120, 150, 180].map(v => `<button type="button" data-ml="${v}">${v}</button>`).join('')}</div>`,
+  amount: e => `<label>Quantité (ml)</label><div class="ago">${[60, 90, 120, 150, 180].map(v => `<button type="button" data-ml="${v}" class="${+e.amount === v ? 'sel' : ''}">${v}</button>`).join('')}</div><input type="number" inputmode="decimal" name="amount" step="5" min="0" placeholder="Autre quantité" value="${e.amount ?? ''}">`,
   diaper: e => seg('diaper', [['pipi', 'Pipi'], ['caca', 'Caca'], ['deux', 'Les deux']], e.diaper || 'pipi'),
   med: e => `<label>Nom du médicament<input name="med" value="${esc(e.med)}"></label>`,
   note: e => `<label>Note<input name="note" value="${esc(e.note)}"></label>`,
@@ -447,11 +456,10 @@ function openQuick(type, act) {
   let html = `<h2>${t.icon} ${QUICK_TITLE[type][stop ? 1 : 0]}</h2><form id="q">`;
   if (stop) html += `<p class="sub">Commencé à ${hm(act.start)} · ${dur(Date.now() - act.start)}</p>`;
   if (!stop && type === 'breast') html += FIELD.side({});
-  if (type === 'bottle') html += FIELD.amount(stop ? act : {});
   html += `<button type="button" class="primary bigbtn" data-ago="0">${stop ? '■ Arrêter' : '▶ Commencer'} maintenant</button>
-    <div class="or">ou c'était…</div>
-    <div class="ago">${[5, 10, 15].map(m => `<button type="button" data-ago="${m}">il y a ${m} min</button>`).join('')}</div>
-    <div class="row"><button type="button" id="cancel">Annuler</button><button type="button" id="more">Autre heure…</button></div></form>`;
+    <div class="ago">${[5, 10, 15].map(m => `<button type="button" data-ago="${m}">−${m} min</button>`).join('')}<button type="button" id="more">Autre…</button></div>`;
+  if (type === 'bottle') html += FIELD.amount(stop ? act : {});
+  html += `<div class="row"><button type="button" id="cancel">Annuler</button></div></form>`;
   showModal(html);
   const f = $('#q');
   $('#cancel').onclick = closeModal;
@@ -620,6 +628,8 @@ function openSettings() {
     <form id="sf">
       <label>Prénom<input name="name" value="${esc(s.name)}"></label>
       <label>Date de naissance<input type="date" name="birth" value="${esc(s.birth)}"></label>
+      <div class="foodcat">Sur l'accueil</div><p class="sub">Choisis les boutons que tu veux voir.</p>
+      <div class="foods">${Object.entries(TYPES).map(([k, t]) => `<label><input type="checkbox" name="tile" value="${k}" ${tilesOn().includes(k) ? 'checked' : ''}><span><i>${t.icon}</i>${t.label}</span></label>`).join('')}<label><input type="checkbox" name="journalTab" ${journalOn() ? 'checked' : ''}><span><i>🥕</i>Onglet diversif.</span></label></div>
       <div class="row"><button type="button" id="cancel">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
     </form>
     <h2 style="margin-top:26px">Sauvegarde</h2>
@@ -627,7 +637,7 @@ function openSettings() {
     <div class="row"><button id="exp">⬆️ Exporter</button><button id="imp">⬇️ Importer</button></div>
     <div class="row"><button class="danger" id="wipe">Tout effacer</button></div>`);
   $('#cancel').onclick = closeModal;
-  $('#sf').onsubmit = e => { e.preventDefault(); const f = e.target; state.settings.name = f.elements.name.value.trim(); state.settings.birth = f.elements.birth.value; save(); closeModal(); render(); toast('Enregistré'); };
+  $('#sf').onsubmit = e => { e.preventDefault(); const f = e.target; state.settings.name = f.elements.name.value.trim(); state.settings.birth = f.elements.birth.value; state.settings.tiles = [...f.querySelectorAll('input[name=tile]:checked')].map(i => i.value); state.settings.journal = f.elements.journalTab.checked; save(); closeModal(); render(); toast('Enregistré'); };
   $('#exp').onclick = exportData;
   $('#imp').onclick = () => $('#importFile').click();
   $('#wipe').onclick = () => { if (confirm('Effacer TOUTES les données ? Fais un export avant si besoin.') && confirm('Vraiment tout effacer ?')) { state.events = []; save(); closeModal(); render(); toast('Données effacées'); } };
@@ -654,7 +664,7 @@ $('#importFile').addEventListener('change', async e => {
 
 /* ---------- Clics ---------- */
 document.addEventListener('click', e => {
-  const mlb = e.target.closest('[data-ml]'); if (mlb) { mlb.closest('form').elements.amount.value = mlb.dataset.ml; return; }
+  const mlb = e.target.closest('[data-ml]'); if (mlb) { mlb.closest('form').elements.amount.value = mlb.dataset.ml; mlb.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b === mlb)); return; }
   const tb = e.target.closest('[data-tab]'); if (tb) return showTab(tb.dataset.tab);
   if (e.target.closest('#micBtn')) return openVoice();
   const q = e.target.closest('[data-type]');
