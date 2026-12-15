@@ -122,6 +122,9 @@ main{padding-bottom:calc(env(safe-area-inset-bottom) + 110px)}
 .sheet textarea{width:100%;box-sizing:border-box;margin-top:8px;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;font:inherit;font-size:17px;color:var(--ink);background:#fff;resize:none}
 .vact .chev{color:#c2556f;font-weight:800}
 .warn{color:#c2556f}
+.jsearch{display:block;width:100%;box-sizing:border-box;margin:8px 0 4px;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+.jsearch:focus{outline:none;border-color:var(--rose)}
+.jnew{grid-column:1/-1;flex-direction:row;justify-content:center;font-size:14px;color:var(--rose-d);padding:14px}
 </style>
 </head>
 <body>
@@ -491,10 +494,18 @@ function renderJournal() {
     const last = it.list[it.list.length - 1];
     return `<li class="jf"><span class="ic t-solid">${foodEmoji(it.name)}</span><span class="d"><b>${esc(cap(it.name))}</b> ${REACTION[last.reaction] || ''}<br><small class="sub">1re fois le ${dfmt(it.list[0].start)} · ${it.list.length} fois${last.texture ? ' · ' + TEXTURE[last.texture] : ''}</small><span class="hist">${it.list.slice().reverse().map(e => `<span>${dfmt(e.start)} ${hm(e.start)}${e.texture ? ' · ' + TEXTURE[e.texture] : ''}${e.qty ? ' · ' + e.qty + ' ' + (UNIT[e.unit] || '') : ''} ${REACTION[e.reaction] || ''}${e.note ? ' · ' + esc(e.note) : ''}</span>`).join('')}</span></span><span class="chev">›</span></li>`;
   }).join('')}</ul>` : `<p class="empty">Note un premier repas pour commencer ✿</p>`}</div>
-  <div class="card"><div class="daynav"><strong>À découvrir</strong></div><p class="sub">Appuie sur un aliment pour noter un repas avec.</p><div class="foods">${todo.map(n => `<button type="button" class="jtodo" data-food="${esc(n)}"><i>${foodEmoji(n)}</i>${esc(cap(n))}</button>`).join('')}</div></div>`;
+  <div class="card"><div class="daynav"><strong>À découvrir</strong></div><p class="sub">Appuie sur un aliment pour noter un repas avec.</p><input class="jsearch" id="jSearch" type="search" placeholder="🔍 Rechercher un aliment" autocomplete="off"><div class="foods" id="jTodo">${todo.map(n => `<button type="button" class="jtodo" data-food="${esc(n)}"><i>${foodEmoji(n)}</i>${esc(cap(n))}</button>`).join('')}<button type="button" class="jtodo jnew" id="jNew" style="display:none"></button></div></div>`;
   $('#jAdd').onclick = () => openForm('solid');
   el.querySelectorAll('.jf').forEach(li => li.onclick = () => li.classList.toggle('open'));
-  el.querySelectorAll('.jtodo').forEach(b => b.onclick = () => openForm('solid', undefined, { food: b.dataset.food }));
+  el.querySelectorAll('.jtodo[data-food]').forEach(b => b.onclick = () => openForm('solid', undefined, { food: b.dataset.food }));
+  const qIn = $('#jSearch'), jNew = $('#jNew');
+  qIn.oninput = () => {
+    const q = norm(qIn.value.trim()); let n = 0;
+    el.querySelectorAll('#jTodo .jtodo[data-food]').forEach(b => { const on = !q || norm(b.dataset.food).includes(q); b.style.display = on ? '' : 'none'; n += on; });
+    jNew.style.display = q && !n ? '' : 'none';
+    jNew.textContent = `＋ Noter « ${qIn.value.trim()} »`;
+  };
+  jNew.onclick = () => openForm('solid', undefined, { food: qIn.value.trim().toLowerCase() });
 }
 
 /* ---------- Dictée vocale ---------- */
