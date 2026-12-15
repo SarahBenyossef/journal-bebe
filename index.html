@@ -89,6 +89,13 @@ ul.tl{list-style:none;margin:0;padding:0}
 .danger{color:#c2556f!important}
 .or{text-align:center;color:var(--mute);font-size:13px;margin:18px 0 0;font-style:italic}
 .bigbtn{width:100%;padding:16px;font-size:17px}
+.seg span{font-size:14px}
+.linkbtn{background:var(--blush);border:0;border-radius:999px;padding:8px 14px;color:var(--rose-d);font-weight:800;margin-bottom:4px}
+.linkchip{border:0;color:var(--rose-d);font:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.journal li{align-items:flex-start}
+.journal .hist{display:none;margin-top:6px}
+.journal .open .hist{display:block}
+.journal .hist span{display:block;font-size:13px;color:var(--mute);padding:2px 0}
 .ago{display:flex;gap:8px;margin-top:10px}
 .ago button{flex:1;padding:12px 4px;border-radius:999px;border:0;background:var(--blush);color:#8a5b6c;font-weight:800}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 22px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;white-space:nowrap;font-weight:700}
@@ -165,21 +172,24 @@ const TYPES = {
   sleep:  { icon: '😴', label: 'Dodo', timer: true, fields: ['start', 'end', 'note'] },
   breast: { icon: '🤱', label: 'Tétée', timer: true, fields: ['side', 'start', 'end'] },
   bottle: { icon: '🍼', label: 'Biberon', timer: true, fields: ['start', 'end', 'amount', 'note'] },
-  solid:  { icon: '🥣', label: 'Solide', fields: ['start', 'note'] },
+  solid:  { icon: '🥣', label: 'Solide', fields: ['food', 'start', 'texture', 'qty', 'unit', 'reaction', 'note'] },
   diaper: { icon: '🧷', label: 'Couche', fields: ['diaper', 'start'] },
   med:    { icon: '💊', label: 'Médicament', fields: ['start', 'med', 'note'] },
   fever:  { icon: '🌡️', label: 'Température', fields: ['start', 'temp'] },
   growth: { icon: '📏', label: 'Mesures', fields: ['start', 'weight', 'height', 'head'] }
 };
 const sideName = s => s === 'G' ? 'gauche' : s === 'D' ? 'droite' : '';
-const ACTIVE_LABEL = { sleep: () => 'Dort', breast: e => 'Tétée ' + sideName(e.side), bottle: () => 'Biberon' };
+const ACTIVE_LABEL = { sleep: () => 'Dort', breast: e => 'Tétée ' + sideName(e.side), bottle: e => 'Biberon' + (e.amount ? ' · ' + e.amount + ' ml' : '') };
+const TEXTURE = { lisse: 'purée lisse', ecrase: 'écrasé', morceaux: 'morceaux', main: 'à la main' };
+const UNIT = { cc: 'c. à café', cs: 'c. à soupe', g: 'g' };
+const REACTION = { adore: '😋', ok: '🙂', refuse: '😖' };
 
 function describe(e) {
   switch (e.type) {
     case 'sleep': return (e.end ? `Dodo · ${dur(e.end - e.start)}` : 'Dodo en cours') + (e.note ? ` · ${e.note}` : '');
     case 'breast': return `Tétée ${sideName(e.side)}` + (e.end ? ` · ${dur(e.end - e.start)}` : ' en cours');
     case 'bottle': return 'Biberon' + (!e.end ? ' en cours' : e.end > e.start ? ` · ${dur(e.end - e.start)}` : '') + (e.amount ? ` · ${e.amount} ml` : '') + (e.note ? ` · ${e.note}` : '');
-    case 'solid': return 'Solide' + (e.note ? ` · ${e.note}` : '');
+    case 'solid': return 'Solide' + [e.food, TEXTURE[e.texture], e.qty ? e.qty + ' ' + (UNIT[e.unit] || '') : '', REACTION[e.reaction], e.note].filter(Boolean).map(x => ' · ' + x).join('');
     case 'diaper': return 'Couche · ' + ({ pipi: 'pipi', caca: 'caca', deux: 'pipi + caca' }[e.diaper] || '');
     case 'med': return 'Médicament' + (e.med ? ` · ${e.med}` : '') + (e.note ? ` (${e.note})` : '');
     case 'fever': return 'Température' + (e.temp ? ` · ${e.temp} °C` : '');
@@ -189,6 +199,12 @@ function describe(e) {
 }
 
 const activeOf = type => state.events.find(e => e.type === type && !e.end);
+const foodsOf = e => (e.food || '').split(',').map(s => s.trim()).filter(Boolean);
+function knownFoods() {
+  const m = new Map();
+  state.events.filter(e => e.type === 'solid').forEach(e => foodsOf(e).forEach(f => { if (!m.has(f.toLowerCase())) m.set(f.toLowerCase(), f); }));
+  return [...m.values()].sort((a, b) => a.localeCompare(b, 'fr'));
+}
 function suggestSide() {
   const last = state.events.filter(e => e.type === 'breast').sort((a, b) => b.start - a.start)[0];
   return last ? (last.side === 'G' ? 'D' : 'G') : 'G';
@@ -294,7 +310,7 @@ function renderDay() {
   const feeds = evs.filter(e => e.type === 'breast' || e.type === 'bottle').length;
   const ml = evs.filter(e => e.type === 'bottle').reduce((t, e) => t + (+e.amount || 0), 0);
   const diapers = evs.filter(e => e.type === 'diaper').length;
-  $('#summary').innerHTML = `<span class="chip">😴 ${dur(sleepMs)}</span><span class="chip">🍼 ${feeds} repas${ml ? ` · ${ml} ml` : ''}</span><span class="chip">🧷 ${diapers}</span>`;
+  $('#summary').innerHTML = `<span class="chip">😴 ${dur(sleepMs)}</span><span class="chip">🍼 ${feeds} repas${ml ? ` · ${ml} ml` : ''}</span><span class="chip">🧷 ${diapers}</span><button class="chip linkchip" id="journalBtn">📖 Diversification</button>`;
   $('#timeline').innerHTML = evs.length ? evs.map(e => `
     <li data-id="${e.id}"><span class="t">${hm(e.start)}</span><span class="ic t-${e.type}">${TYPES[e.type]?.icon || ''}</span><span class="d">${esc(describe(e))}</span><span class="chev">›</span></li>`).join('')
     : `<li class="empty" style="cursor:default">Rien de noté ce jour-là.</li>`;
@@ -313,20 +329,26 @@ const FIELD = {
   start: (e, t) => `<label>${TYPES[t].timer ? 'Début' : 'Heure'}<input type="datetime-local" name="start" value="${toInput(e.start || Date.now())}" required></label>`,
   end: e => `<label>Fin <small>(vide = encore en cours)</small><input type="datetime-local" name="end" value="${e.end ? toInput(e.end) : ''}"></label>`,
   side: e => seg('side', [['G', 'Gauche'], ['D', 'Droite']], e.side || suggestSide()),
-  amount: e => num('Quantité (ml)', 'amount', e, 5),
+  amount: e => num('Quantité (ml)', 'amount', e, 5) + `<div class="ago">${[60, 90, 120, 150, 180].map(v => `<button type="button" data-ml="${v}">${v}</button>`).join('')}</div>`,
   diaper: e => seg('diaper', [['pipi', 'Pipi'], ['caca', 'Caca'], ['deux', 'Les deux']], e.diaper || 'pipi'),
   med: e => `<label>Nom du médicament<input name="med" value="${esc(e.med)}"></label>`,
   note: e => `<label>Note<input name="note" value="${esc(e.note)}"></label>`,
   temp: e => num('Température (°C)', 'temp', e, 0.1, 'min="34" max="43"'),
   weight: e => num('Poids (kg)', 'weight', e, 0.01),
   height: e => num('Taille (cm)', 'height', e, 0.1),
-  head: e => num('Périmètre crânien (cm)', 'head', e, 0.1)
+  head: e => num('Périmètre crânien (cm)', 'head', e, 0.1),
+  food: e => `<label>Aliment(s) <small>(sépare par une virgule)</small><input name="food" list="foodList" autocomplete="off" value="${esc(e.food)}"></label><datalist id="foodList">${knownFoods().map(f => `<option value="${esc(f)}">`).join('')}</datalist>`,
+  texture: e => '<label>Comment</label>' + seg('texture', [['lisse', 'Purée lisse'], ['ecrase', 'Écrasé'], ['morceaux', 'Morceaux'], ['main', 'À la main']], e.texture || ''),
+  qty: e => num('Combien', 'qty', e, 0.5),
+  unit: e => seg('unit', [['cc', 'c. à café'], ['cs', 'c. à soupe'], ['g', 'grammes']], e.unit || 'cc'),
+  reaction: e => '<label>Il a…</label>' + seg('reaction', [['adore', '😋 Adoré'], ['ok', '🙂 Bof'], ['refuse', '😖 Refusé']], e.reaction || '')
 };
-const NUMERIC = ['amount', 'temp', 'weight', 'height', 'head'];
+const NUMERIC = ['amount', 'temp', 'weight', 'height', 'head', 'qty'];
 
 function openForm(type, ev) {
   const t = TYPES[type], e = ev || {}, isNewTimer = !ev && t.timer;
   let html = `<h2>${t.icon} ${ev ? 'Modifier · ' : ''}${t.label}</h2><form id="f">`;
+  if (type === 'solid') html += `<button type="button" class="linkbtn" id="journal">📖 Journal de diversification</button>`;
   if (isNewTimer) {
     if (t.fields.includes('side')) html += FIELD.side(e);
     html += `<button type="button" class="primary bigbtn" id="startNow">▶ Démarrer maintenant</button><div class="or">ou saisir après coup :</div>`;
@@ -336,6 +358,7 @@ function openForm(type, ev) {
   showModal(html);
   const f = $('#f');
   $('#cancel').onclick = closeModal;
+  if (type === 'solid') $('#journal').onclick = openJournal;
   if (isNewTimer) $('#startNow').onclick = () => {
     const side = f.elements.side ? f.elements.side.value : undefined;
     state.events.push({ id: uid(), type, start: Date.now(), end: null, side });
@@ -368,7 +391,7 @@ function openQuick(type, act) {
   let html = `<h2>${t.icon} ${QUICK_TITLE[type][stop ? 1 : 0]}</h2><form id="q">`;
   if (stop) html += `<p class="sub">Commencé à ${hm(act.start)} · ${dur(Date.now() - act.start)}</p>`;
   if (!stop && type === 'breast') html += FIELD.side({});
-  if (stop && type === 'bottle') html += FIELD.amount({});
+  if (type === 'bottle') html += FIELD.amount(stop ? act : {});
   html += `<button type="button" class="primary bigbtn" data-ago="0">${stop ? '■ Arrêter' : '▶ Commencer'} maintenant</button>
     <div class="or">ou c'était…</div>
     <div class="ago">${[5, 10, 15].map(m => `<button type="button" data-ago="${m}">il y a ${m} min</button>`).join('')}</div>
@@ -386,10 +409,31 @@ function openQuick(type, act) {
       save(); closeModal(); render();
       toast(type === 'sleep' ? `Réveil noté · dodo de ${dur(act.end - act.start)}` : `${t.label} de ${dur(act.end - act.start)}`);
     } else {
-      state.events.push({ id: uid(), type, start: at, end: null, side: f.elements.side ? f.elements.side.value : undefined });
+      state.events.push({ id: uid(), type, start: at, end: null, side: f.elements.side ? f.elements.side.value : undefined, amount: f.elements.amount && f.elements.amount.value !== '' ? parseFloat(f.elements.amount.value) : undefined });
       save(); closeModal(); render(); toast(b.dataset.ago === '0' ? 'Chrono lancé' : `Commencé à ${hm(at)}`);
     }
   });
+}
+
+/* ---------- Journal de diversification ---------- */
+function openJournal() {
+  const foods = new Map();
+  state.events.filter(e => e.type === 'solid').sort((a, b) => a.start - b.start).forEach(e => foodsOf(e).forEach(f => {
+    const k = f.toLowerCase(); if (!foods.has(k)) foods.set(k, { name: f, list: [] }); foods.get(k).list.push(e);
+  }));
+  const items = [...foods.values()].sort((a, b) => b.list[0].start - a.list[0].start);
+  const dfmt = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  const s = items.length > 1 ? 's' : '';
+  let html = `<h2>📖 Diversification</h2><p class="sub">${items.length} aliment${s} découvert${s} · appuie sur un aliment pour voir l'historique</p>`;
+  html += items.length ? `<ul class="tl journal">${items.map(it => {
+    const last = it.list[it.list.length - 1];
+    return `<li class="jf"><span class="ic t-solid">${REACTION[last.reaction] || '🥄'}</span><span class="d"><b>${esc(it.name)}</b><br><small class="sub">1re fois le ${dfmt(it.list[0].start)} · ${it.list.length} fois${last.texture ? ' · ' + TEXTURE[last.texture] : ''}</small><span class="hist">${it.list.slice().reverse().map(e => `<span>${dfmt(e.start)} ${hm(e.start)}${e.texture ? ' · ' + TEXTURE[e.texture] : ''}${e.qty ? ' · ' + e.qty + ' ' + (UNIT[e.unit] || '') : ''} ${REACTION[e.reaction] || ''}${e.note ? ' · ' + esc(e.note) : ''}</span>`).join('')}</span></span><span class="chev">›</span></li>`;
+  }).join('')}</ul>` : `<p class="empty">Aucun aliment noté pour l'instant.</p>`;
+  html += `<div class="row"><button type="button" id="cancel">Fermer</button><button type="button" class="primary" id="addSolid">+ Nouveau repas</button></div>`;
+  showModal(html);
+  $('#cancel').onclick = closeModal;
+  $('#addSolid').onclick = () => openForm('solid');
+  $('#sheet').querySelectorAll('.jf').forEach(li => li.onclick = () => li.classList.toggle('open'));
 }
 
 /* ---------- Réglages et sauvegarde ---------- */
@@ -433,6 +477,8 @@ $('#importFile').addEventListener('change', async e => {
 
 /* ---------- Clics ---------- */
 document.addEventListener('click', e => {
+  const mlb = e.target.closest('[data-ml]'); if (mlb) { mlb.closest('form').elements.amount.value = mlb.dataset.ml; return; }
+  if (e.target.closest('#journalBtn')) return openJournal();
   const q = e.target.closest('[data-type]');
   if (q) { const type = q.dataset.type, act = TYPES[type].timer && activeOf(type); return TYPES[type].timer ? openQuick(type, act) : openForm(type); }
   const st = e.target.closest('[data-stop]'); if (st) { const a = state.events.find(x => x.id === st.dataset.stop); return a && openQuick(a.type, a); }
