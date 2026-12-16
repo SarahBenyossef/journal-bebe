@@ -72,7 +72,8 @@ button{font:inherit;cursor:pointer}
 ul.tl{list-style:none;margin:0;padding:0}
 .tl li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px dashed var(--line);cursor:pointer}
 .tl .ic{width:36px;height:36px;font-size:18px;flex:none}
-.tl .t{font-variant-numeric:tabular-nums;color:var(--mute);width:44px;flex:none;font-weight:700;font-size:14px}
+.tl .t{font-variant-numeric:tabular-nums;color:var(--mute);flex:none;font-weight:700;font-size:14px;white-space:nowrap;direction:ltr}
+.tl .pen{width:17px;height:17px;flex:none;color:var(--mute);opacity:.7}
 .tl .d{flex:1}
 .tl .chev{color:#e3c3cd}
 .empty{color:var(--mute);text-align:center;padding:18px 0;font-style:italic}
@@ -570,14 +571,15 @@ function renderDay() {
   const ml = evs.filter(e => e.type === 'bottle').reduce((t, e) => t + (+e.amount || 0), 0);
   const diapers = evs.filter(e => e.type === 'diaper').length;
   $('#summary').innerHTML = `<span class="chip">${IC('sleep')} ${dur(sleepMs)}</span><span class="chip">${IC('bottle')} ${feeds} repas${ml ? ` · ${ml} ml` : ''}</span><span class="chip">${IC('diaper')} ${diapers}</span>`;
-  const row = (e, cls = '') => `<li data-id="${e.id}" class="${cls}"><span class="t">${hm(e.start)}</span><span class="ic t-${e.type}">${TYPES[e.type]?.icon || ''}</span><span class="d">${esc(describe(e))}</span><span class="chev">›</span></li>`;
-  // réveil d'un dodo commencé la veille : affiché à l'heure du réveil
-  const wakes = state.events.filter(e => e.type === 'sleep' && e.start < d0 && e.end && e.end >= d0 && e.end < d1)
-    .map(e => ({ t: e.end, html: `<li data-id="${e.id}"><span class="t">${hm(e.end)}</span><span class="ic t-solid">${IC('sun')}</span><span class="d">${esc(trText('Réveil') + ' · ' + trText('dodo de') + ' ' + dur(e.end - e.start) + ' (' + trText('depuis') + ' ' + hm(e.start) + ')')}</span><span class="chev">›</span></li>` }));
-  const items = evs.map(e => ({ t: e.start, html: row(e) })).concat(wakes).sort((a, b) => b.t - a.t);
-  let html = items.length ? items.map(x => x.html).join('') : `<li class="empty" style="cursor:default">Rien de noté ce jour-là.</li>`;
+  const span = e => e.end && e.end > e.start ? `${hm(e.start)}–${hm(e.end)}` : TYPES[e.type]?.timer && !e.end ? `${hm(e.start)}–…` : hm(e.start);
+  const pen = '<svg class="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+  const row = (e, cls = '') => `<li data-id="${e.id}" class="${cls}"><span class="ic t-${e.type}">${TYPES[e.type]?.icon || ''}</span><span class="d">${esc(describe(e))}</span><span class="t">${span(e)}</span>${pen}</li>`;
+  // un dodo commencé la veille et terminé aujourd'hui apparaît aussi dans la journée (ex. 20:00–07:00)
+  const over = state.events.filter(e => e.type === 'sleep' && e.start < d0 && e.end && e.end >= d0 && e.end < d1);
+  const list = evs.concat(over).sort((x, y) => y.start - x.start);
+  let html = list.length ? list.map(e => row(e)).join('') : `<li class="empty" style="cursor:default">Rien de noté ce jour-là.</li>`;
   if (d0 === today) {
-    const y0 = startOfDay(d0 - 1), yev = state.events.filter(e => e.start >= y0 && e.start < d0).sort((a, b) => b.start - a.start).slice(0, 5);
+    const y0 = startOfDay(d0 - 1), yev = state.events.filter(e => e.start >= y0 && e.start < d0 && !over.includes(e)).sort((x, y) => y.start - x.start).slice(0, 5);
     if (yev.length) html += `<li class="sep">Hier</li>` + yev.map(e => row(e, 'yday')).join('');
   }
   $('#timeline').innerHTML = html;
