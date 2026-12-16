@@ -1,0 +1,10 @@
+{
+ "name": "Journal bébé",
+ "short_name": "Bebe",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#fdf6f2",
+ "theme_color": "#fdf6f2",
+ "lang": "fr"
+}

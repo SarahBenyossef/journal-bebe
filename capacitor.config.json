@@ -1,0 +1,6 @@
+{
+  "appId": "com.journalbebe.app",
+  "appName": "Bebe",
+  "webDir": "www",
+  "ios": { "contentInset": "never" }
+}
