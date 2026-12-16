@@ -57,6 +57,7 @@ h1{font-family:"Fraunces",Georgia,serif;font-style:italic;font-weight:600;font-s
 .grid button{background:var(--card);border:1px solid #fbeef0;border-radius:22px;padding:12px 2px 10px;font-size:12px;color:var(--ink);box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .12s}
 .grid button:active{transform:scale(.94)}
 .grid button b{font-weight:700}
+.grid button .since{display:block;margin-top:-3px;font-size:10.5px;font-weight:700;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
 .grid button span,.ic{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:22px;line-height:1}
 .t-sleep{background:var(--lav)}.t-breast{background:var(--rose)}.t-bottle{background:var(--sky)}.t-solid{background:var(--butter)}
 .t-diaper{background:var(--sage)}.t-med{background:var(--peach)}.t-fever{background:var(--blush)}.t-growth{background:#e6f0d9}
@@ -547,7 +548,7 @@ function render() {
   const s = state.settings;
   $('#babyName').textContent = s.name || 'bébé'; renderLangSw(); $('#babyIc').innerHTML = babySvg(s.sex);
   $('#babyAge').textContent = s.birth ? ageText(s.birth) : '';
-  renderActive(); renderPredict(); renderDay(); renderJournal(); renderSummary(); renderGuide(); renderBanner(); renderInvite(); renderInstall(); renderInsight(); renderTips();
+  renderActive(); renderSince(); renderPredict(); renderDay(); renderJournal(); renderSummary(); renderGuide(); renderBanner(); renderInvite(); renderInstall(); renderInsight(); renderTips();
   const tl = tilesOn(), jOn = journalOn();
   document.querySelectorAll('.grid [data-type]').forEach(b => b.style.display = tl.includes(b.dataset.type) ? '' : 'none');
   const nT = tl.filter(k => TYPES[k] || k === 'health').length || 1; $('.grid').style.gridTemplateColumns = `repeat(${nT <= 4 ? nT : Math.ceil(nT / 2)},minmax(0,1fr))`;
@@ -563,6 +564,21 @@ function renderActive() {
   bb.classList.toggle('on', bon); bb.innerHTML = bon ? `<span class="t-breast">${IC('check')}</span><b>Fin tétée</b>` : `<span class="t-breast">${IC('breast')}</span><b>Tétée</b>`;
   const btl = document.querySelector('[data-type="bottle"]');
   if (btl) { btl.classList.remove('on'); btl.innerHTML = `<span class="t-bottle">${IC('bottle')}</span><b>Biberon</b>`; }
+}
+// Sous chaque bouton de l'accueil : depuis combien de temps (dernier biberon, dernière couche…)
+function renderSince() {
+  const now = Date.now(), L = ({ fr: 0, en: 1, he: 2 })[state.settings.lang || 'fr'] || 0;
+  const ago = t => { const m = Math.floor((now - t) / MIN); if (m < 1) return ['à l’instant', 'just now', 'הרגע'][L];
+    const v = m >= 48 * 60 ? Math.floor(m / 1440) + ' ' + ['j', 'd', 'ימים'][L] : dur(now - t); return [`il y a ${v}`, `${v} ago`, `לפני ${v}`][L]; };
+  const lastOf = types => state.events.filter(e => types.includes(e.type)).reduce((b, e) => (!b || e.start > b.start ? e : b), null);
+  document.querySelectorAll('.grid button[data-type]').forEach(btn => {
+    const k = btn.dataset.type; let txt = '';
+    if (k === 'sleep') { const a = activeOf('sleep'); if (a) txt = trText('depuis') + ' ' + dur(now - a.start); else { const l = completedSleeps().slice(-1)[0]; if (l) txt = ago(l.end); } }
+    else if (k === 'breast' && activeOf('breast')) txt = trText('depuis') + ' ' + dur(now - activeOf('breast').start);
+    else { const l = lastOf(k === 'health' ? ['fever', 'med', 'cry'] : [k]); if (l) txt = ago(l.start); }
+    let el = btn.querySelector('.since'); if (!el) { el = document.createElement('small'); el.className = 'since'; btn.appendChild(el); }
+    el.textContent = txt; el.hidden = !txt;
+  });
 }
 function renderDay() {
   const now = Date.now(), today = startOfDay(now), d0 = viewDay, d1 = startOfDay(d0 + 26 * HOUR);
@@ -1860,7 +1876,7 @@ document.addEventListener('click', e => {
 
 /* ---------- Mises à jour en direct ---------- */
 setInterval(() => document.querySelectorAll('[data-since]').forEach(el => el.textContent = clock(Date.now() - +el.dataset.since)), 1000);
-setInterval(renderPredict, 30000);
+setInterval(() => { renderPredict(); renderSince(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
 /* ---------- Icône pour l'écran d'accueil ---------- */
