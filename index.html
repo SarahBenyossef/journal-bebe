@@ -1176,16 +1176,20 @@ function renderInstall() {
   const ua = navigator.userAgent, ios = isIOS(), android = /Android/i.test(ua);
   let off = false; try { off = localStorage.getItem('jb-install-off') === '1'; } catch (e) {}
   if (standalone() || off || (!ios && !android) || pendingInvite()) { el.innerHTML = ''; return; }
-  const inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok/i.test(ua);
+  // navigateur intégré (WhatsApp, Instagram…) : sur iPhone il n'a pas « Safari/ » dans son identifiant
+  const inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Snapchat|TikTok/i.test(ua) || (ios && !/Safari\//.test(ua)) || (ios && /CriOS|FxiOS|EdgiOS/.test(ua));
+  const L = ({ fr: 0, en: 1, he: 2 })[state.settings.lang || 'fr'] || 0, T = (...v) => v[L];
   const steps = ios
-    ? [inApp || /CriOS|FxiOS|EdgiOS/.test(ua) ? 'Ouvre ce lien dans <b>Safari</b> (dans WhatsApp : appuie sur ⋯ ou sur la boussole, puis « Ouvrir dans Safari »).' : 'Tu es bien dans <b>Safari</b> 👍',
-       'Appuie sur <b>Partager ⬆️</b> en bas de l’écran (ou sur <b>⋯</b> puis Partager).',
-       'Fais défiler et choisis <b>« Sur l’écran d’accueil »</b>, puis <b>« Ajouter »</b>.',
-       'Ouvre l’appli depuis sa nouvelle icône 🎀']
-    : [inApp ? 'Ouvre ce lien dans <b>Chrome</b> (appuie sur ⋮ puis « Ouvrir dans Chrome »).' : 'Tu es bien dans ton navigateur 👍',
-       installEvt ? 'Appuie sur le bouton <b>Installer</b> ci-dessous.' : 'Appuie sur <b>⋮</b> en haut à droite.',
-       installEvt ? 'Confirme avec <b>« Installer »</b>.' : 'Choisis <b>« Ajouter à l’écran d’accueil »</b> (ou « Installer l’application »).',
-       'Ouvre l’appli depuis sa nouvelle icône 🎀'];
+    ? [inApp ? T('Ouvre ce lien dans <b>Safari</b> : dans WhatsApp, appuie sur <b>☰</b> ou <b>⋯</b> en bas, puis « Ouvrir dans Safari ».', 'Open this link in <b>Safari</b>: in WhatsApp, tap <b>☰</b> or <b>⋯</b> at the bottom, then “Open in Safari”.', 'פתחי את הקישור ב־<b>Safari</b>: בוואטסאפ לחצי על <b>☰</b> או <b>⋯</b> למטה, ואז „פתיחה ב־Safari”.')
+              : T('Tu es bien dans <b>Safari</b> 👍', 'You’re in <b>Safari</b> 👍', 'את ב־<b>Safari</b> 👍'),
+       T('Appuie sur <b>Partager ⬆️</b> en bas de l’écran (ou sur <b>⋯</b> puis Partager).', 'Tap <b>Share ⬆️</b> at the bottom of the screen (or <b>⋯</b> then Share).', 'לחצי על <b>שיתוף ⬆️</b> בתחתית המסך (או על <b>⋯</b> ואז שיתוף).'),
+       T('Fais défiler et choisis <b>« Sur l’écran d’accueil »</b>, puis <b>« Ajouter »</b>.', 'Scroll and choose <b>“Add to Home Screen”</b>, then <b>“Add”</b>.', 'גללי ובחרי <b>„הוספה למסך הבית”</b>, ואז <b>„הוספה”</b>.'),
+       T('Ouvre l’appli depuis sa nouvelle icône 🎀', 'Open the app from its new icon 🎀', 'פתחי את האפליקציה מהאייקון החדש 🎀')]
+    : [inApp ? T('Ouvre ce lien dans <b>Chrome</b> (appuie sur ⋮ puis « Ouvrir dans Chrome »).', 'Open this link in <b>Chrome</b> (tap ⋮ then “Open in Chrome”).', 'פתחי את הקישור ב־<b>Chrome</b> (לחצי על ⋮ ואז „פתיחה ב־Chrome”).')
+             : T('Tu es bien dans ton navigateur 👍', 'You’re in your browser 👍', 'את בדפדפן 👍'),
+       installEvt ? T('Appuie sur le bouton <b>Installer</b> ci-dessous.', 'Tap the <b>Install</b> button below.', 'לחצי על הכפתור <b>התקנה</b> למטה.') : T('Appuie sur <b>⋮</b> en haut à droite.', 'Tap <b>⋮</b> at the top right.', 'לחצי על <b>⋮</b> למעלה.'),
+       installEvt ? T('Confirme avec <b>« Installer »</b>.', 'Confirm with <b>“Install”</b>.', 'אשרי עם <b>„התקנה”</b>.') : T('Choisis <b>« Ajouter à l’écran d’accueil »</b> (ou « Installer l’application »).', 'Choose <b>“Add to Home screen”</b> (or “Install app”).', 'בחרי <b>„הוספה למסך הבית”</b> (או „התקנת האפליקציה”).'),
+       T('Ouvre l’appli depuis sa nouvelle icône 🎀', 'Open the app from its new icon 🎀', 'פתחי את האפליקציה מהאייקון החדש 🎀')];
   el.innerHTML = `<div class="card install"><button type="button" class="insx" id="instX" aria-label="Fermer">✕</button>
     <div class="big">📲 Mets l’appli sur ton écran d’accueil</div>
     <p class="sub">Elle s’ouvrira comme une vraie appli, même sans internet. Fais-le avant de commencer à noter : ce que tu notes ici ne suit pas dans l’icône.</p>
@@ -1431,7 +1435,7 @@ function insights() {
     add('tip', 20, 'baby', 'Le conseil du jour', tips[Math.floor(Date.now() / DAY) % tips.length], '');
     if (!sp && next) add('spurtnext', 15, 'bottle', 'Prochain pic de croissance', `Il est attendu vers ${next[2]}. Il aura peut-être plus faim et sera plus grognon quelques jours.`, 'Les pics de croissance arrivent souvent vers 2–3 semaines, 6 semaines, 3, 6 et 9 mois.');
   }
-  if (days < 7) out.push({ id: 'learn', pri: 10, ic: 'bulb', title: `J’apprends à connaître ${st.name || 'bébé'}`, text: `${days}/7 · mes premières suppositions sur ses habitudes arrivent après une semaine de suivi.`, why: '', bar: Math.round(days / 7 * 100) });
+  if (days < 7) out.push({ id: 'learn', pri: 10, ic: 'bulb', title: `J’apprends à connaître ${st.name || 'bébé'}`, text: `${days}/7 · ${trText('mes premières suppositions arrivent après une semaine de suivi.')}`, why: '', bar: Math.round(days / 7 * 100) });
   return out.sort((a, b) => b.pri - a.pri);
 }
 const IC_CLS = { sun: 't-solid', bulb: 't-solid', cry: 't-breast' };
