@@ -965,8 +965,8 @@ const NUMW = { un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sep
 const toNum = w => /^\d+$/.test(w) ? +w : NUMW[w];
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’`]/g, "'").replace(/œ/g, 'oe');
 function clauseTime(c, now) {
-  let m = c.match(/\b(?:a|vers|depuis) (\d{1,2}) ?(?:h|heures?) ?(\d{2})\b/) || c.match(/\b(?:a|vers) (\d{1,2}) ?(?:h|heures?)\b/) || (/\b(?:a|vers|depuis) midi\b/.test(c) && [0, '12']);
-  if (m) { const d = new Date(now); d.setHours(+m[1], +(m[2] || 0), 0, 0); let t = d.getTime(); if (t > now + 5 * MIN) t -= DAY; return t; }
+  const ts = voiceTimes(c, now); if (ts.length) return ts[0].t;
+  let m;
   m = c.match(/(?:(?:il )?y a|depuis) (une demi[- ]heure|un quart d'heure|([\d]+|[a-z-]+) ?(minutes?|mins?|mn|heures?|h)\b( et demie?)?)/);
   if (m) {
     if (m[1].startsWith('une demi')) return now - 30 * MIN;
@@ -975,20 +975,82 @@ function clauseTime(c, now) {
   }
   return null;
 }
+// Rend les heures dictées homogènes : « 16:45 », « 16 heures 45 », « seize heures et demie » → « 16h45 »
+function voicePrep(text) {
+  let t = ' ' + norm(text) + ' ';
+  const W = Object.assign({ onze: 11, treize: 13, quatorze: 14, seize: 16, 'dix-sept': 17, 'dix-huit': 18, 'dix-neuf': 19, 'vingt et une': 21, 'vingt-et-une': 21, 'vingt-deux': 22, 'vingt-trois': 23 }, NUMW);
+  t = t.replace(/\b(vingt et une|vingt-et-une|dix-sept|dix-huit|dix-neuf|vingt-deux|vingt-trois|vingt-cinq|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingt|trente|quarante|cinquante)(?= ?(?:h\b|heures?|minutes?|mins?\b|mn\b))/g, w => W[w] ?? w);
+  t = t.replace(/(\d{1,2}) ?: ?(\d{2})\b/g, '$1h$2');
+  t = t.replace(/\b(\d{1,2}) ?(?:heures?|h) ?(\d{2})\b(?! ?(?:minutes?|mins?|mn)\b)/g, '$1h$2').replace(/\b(\d{1,2}) ?(?:heures?|h) ?(\d{1,2}) ?(?:minutes?|mins?|mn)\b/g, (m, h, mi) => h + 'h' + String(mi).padStart(2, '0'));
+  t = t.replace(/\b(\d{1,2}) ?(?:heures?|h)\b/g, '$1h');
+  t = t.replace(/\b(\d{1,2})h et demie?\b/g, '$1h30').replace(/\b(\d{1,2})h et quart\b/g, '$1h15').replace(/\b(\d{1,2})h moins (?:le )?quart\b/g, (m, h) => (+h - 1) + 'h45');
+  t = t.replace(/\bmidi\b/g, '12h').replace(/\bminuit\b/g, '0h');
+  return t.replace(/\s+/g, ' ').trim();
+}
+// Une durée : « 45 min », « 1h30 », « une demi-heure », « 2 h et demie »
+function voiceDur(str) {
+  let m = str.match(/^(?:une |un )?demi[- ]heure/); if (m) return 30 * MIN;
+  if (/^(?:un )?quart d'heure/.test(str)) return 15 * MIN;
+  if (/^trois quarts d'heure/.test(str)) return 45 * MIN;
+  m = str.match(/^(\d{1,2})h(\d{2})?( et demie?)?/); if (m) return +m[1] * HOUR + (+(m[2] || 0)) * MIN + (m[3] ? 30 * MIN : 0);
+  m = str.match(/^(\d{1,3}) ?(?:minutes?|mins?|mn)\b/); if (m) return +m[1] * MIN;
+  return null;
+}
+// Toutes les heures citées dans un bout de phrase, dans l'ordre : heures précises et « il y a … »
+function voiceTimes(c, now) {
+  const out = [], re = /(?:(?:il )?y a|depuis) (une demi[- ]heure|un quart d'heure|trois quarts d'heure|\d{1,3} ?(?:minutes?|mins?|mn)\b|\d{1,2}h(?:\d{2})?(?: et demie?)?(?! ?\d))|(?:^|\s)(?:(a|vers|depuis|de|des|entre|et|jusqu'a|jusqu a|jusque)\s)?(\d{1,2})h(\d{2})?\b/g;
+  let m;
+  while ((m = re.exec(c))) {
+    if (m[1]) { const d = voiceDur(m[1]); if (d != null) out.push({ t: now - d, i: m.index, rel: 1 }); continue; }
+    const before = c.slice(0, m.index);
+    if (!m[2] && /(?:\bdormi|pendant|durant|sieste|dodo|fait|duree)(?: (?:de|d'une|une|un|d'un))? ?$/.test(before)) continue; // c'est une durée
+    if (+m[3] > 23 || +(m[4] || 0) > 59) continue;
+    const d = new Date(now); d.setHours(+m[3], +(m[4] || 0), 0, 0); let t = d.getTime(); if (t > now + 5 * MIN) t -= DAY;
+    out.push({ t, i: m.index, prep: m[2] || '' });
+  }
+  return out;
+}
+function voiceSleepDur(c) {
+  const m = c.match(/(?:\bdormi|pendant|durant|sieste|dodo|fait|duree)(?: (?:de|d'une|d'un|une|un))? ?((?:une |un )?demi[- ]heure|(?:un )?quart d'heure|trois quarts d'heure|\d{1,2}h(?:\d{2})?(?: et demie?)?|\d{1,3} ?(?:minutes?|mins?|mn)\b)/);
+  if (m) return voiceDur(m[1]);
+  const m2 = c.match(/((?:une |un )?demi[- ]heure|\d{1,2}h(?:\d{2})?(?: et demie?)?|\d{1,3} ?(?:minutes?|mins?|mn)\b) (?:de |d')(?:sieste|dodo|sommeil)/);
+  return m2 ? voiceDur(m2[1]) : null;
+}
 function parseVoice(text) {
   const now = Date.now(), out = [];
-  const clauses = norm(text).split(/(?<!\d)[.,](?!\d)|[;!?]|\s(?=(?:et |puis |ensuite )?(?:je |j'|elle |on |maintenant|il (?!y a)))/).map(c => c.trim()).filter(Boolean);
+  const clauses = voicePrep(text).split(/[.,](?!\d)|(?<!\d)[.,]|[;!?]|\s(?=(?:et |puis |ensuite )?(?:je |j'|elle |on |maintenant|il (?!y a)))/).map(c => c.trim()).filter(Boolean);
   const foodNames = [...new Set([...Object.keys(FOOD_EMOJI), ...knownFoods().map(f => f.toLowerCase())])].sort((a, b) => b.length - a.length);
   let prev = null;
   for (const c of clauses) {
     const t = clauseTime(c, now), at = t ?? now;
-    const cc = c.replace(/(?:(?:il )?y a|depuis) [^,]*?(minutes?|mins?|mn|heures?|h)\b/, ' ').replace(/\b(?:a|vers|depuis) \d{1,2} ?h(?:eures?)? ?\d{0,2}/, ' ');
+    const cc = c.replace(/(?:(?:il )?y a|depuis) [^,]*?(minutes?|mins?|mn|heures?|h\d{0,2})(?= |$)/g, ' ').replace(/(?:^|\s)(?:(?:a|vers|depuis|de|des|entre|et|jusqu'a|jusqu a|jusque)\s)?\d{1,2}h\d{0,2}\b/g, ' ');
     const stopW = /fini|termine|arrete|vient de finir|a tout bu/.test(c), startW = /en train|commence|je lui donne|je donne|debut|demarre/.test(c);
     const ml = +((cc.match(/(\d{2,3}) ?(?:ml|millilitres?)/) || cc.match(/\b(\d{2,3})\b/) || [])[1]) || undefined;
     const evs = [];
     const timerOp = type => stopW && activeOf(type) ? 'stop' : startW ? 'start' : activeOf(type) && !/a bu|a tete|a pris/.test(c) ? 'stop' : 'log';
-    if (/reveil|reveille|s'est leve|ne dort plus/.test(c)) evs.push({ type: 'sleep', op: 'stop' });
-    else if (/endormi|endort|dodo|\bdort\b|sieste|je le couche|il est couche|au lit/.test(c)) evs.push({ type: 'sleep', op: 'start' });
+    const wakeRx = /reveil|reveille|s'est leve|ne dort plus|leve de sa sieste/, sleepRx = /endormi|endort|dodo|\bdort\b|\bdormi\b|sieste|je le couche|il est couche|au lit|couche a\b/;
+    const isWake = wakeRx.test(c), isSleep = sleepRx.test(c);
+    if (isWake || isSleep) {
+      const ts = voiceTimes(c, now), d = voiceSleepDur(c);
+      let ev = null;
+      if (ts.length >= 2) {
+        // deux heures citées : la plus ancienne est l'endormissement, l'autre le réveil
+        const sorted = ts.map(x => x.t).sort((a, b) => a - b); ev = { type: 'sleep', op: 'range', start: sorted[0], end: sorted[sorted.length - 1] };
+      } else if (d) {
+        const t1 = ts[0];
+        if (!t1) ev = { type: 'sleep', op: 'range', start: now - d, end: now };
+        else if (isWake || /jusqu/.test(t1.prep)) ev = { type: 'sleep', op: 'range', start: t1.t - d, end: t1.t };
+        else ev = { type: 'sleep', op: 'range', start: t1.t, end: Math.min(now, t1.t + d) };
+      } else if (isWake && isSleep && ts.length === 1) {
+        // « endormi vers … réveillé à 17h30 » : l'heure va au mot qui la précède
+        const iw = c.search(wakeRx), is = c.search(sleepRx), i = ts[0].i;
+        ev = { type: 'sleep', op: (iw < i && (is > i || iw > is)) ? 'stop' : 'start' };
+      } else if (isWake || (/\bdormi\b/.test(c) && ts[0] && /jusqu/.test(ts[0].prep))) ev = { type: 'sleep', op: 'stop' };
+      else ev = { type: 'sleep', op: 'start' };
+      if (ev.op === 'range' && ev.end - ev.start < MIN) ev.end = ev.start + MIN;
+      if (ev.op === 'range' && ev.end - ev.start > 16 * HOUR) ev = { type: 'sleep', op: 'start' };
+      evs.push(ev);
+    }
     if (/chang|couche (pleine|sale)|pipi|caca|selle/.test(c) && !/je le couche|il est couche/.test(c)) {
       const pp = /pipi/.test(c), kk = /caca|selle/.test(c);
       evs.push({ type: 'diaper', op: 'log', diaper: (pp && kk) || /les deux/.test(c) ? 'deux' : kk ? 'caca' : 'pipi' });
@@ -996,7 +1058,8 @@ function parseVoice(text) {
     const bottle = /biberon|\bbib\b/.test(c) || (/a bu|boit/.test(c) && ml);
     if (bottle) evs.push({ type: 'bottle', op: 'log', amount: ml });
     const breast = /tete|\bsein|allait/.test(c);
-    if (breast) evs.push({ type: 'breast', op: timerOp('breast'), side: /gauche/.test(c) ? 'G' : /droit/.test(c) ? 'D' : undefined });
+    const bd = breast && c.match(/pendant ((?:une |un )?demi[- ]heure|\d{1,3} ?(?:minutes?|mins?|mn)\b)/), bdur = bd && voiceDur(bd[1]);
+    if (breast) evs.push(bdur ? { type: 'breast', op: 'range', start: (t ?? now - bdur), end: (t ?? now - bdur) + bdur, side: /gauche/.test(c) ? 'G' : /droit/.test(c) ? 'D' : undefined } : { type: 'breast', op: timerOp('breast'), side: /gauche/.test(c) ? 'G' : /droit/.test(c) ? 'D' : undefined });
     let rest = ' ' + cc + ' '; const found = [];
     for (const n of foodNames) { const k = ' ' + norm(n) + ' '; const k2 = ' ' + norm(n) + 's '; if (rest.includes(k) || rest.includes(k2)) { found.push(n); rest = rest.replace(k, ' ').replace(k2, ' '); } }
     if (found.length || (/mange|repas|puree|compote|goute|petit pot|diversif/.test(c) && !bottle && !breast)) {
@@ -1010,8 +1073,8 @@ function parseVoice(text) {
     if (tp && /fievre|temperature|degre|virgule|[.,]\d/.test(c)) evs.push({ type: 'fever', op: 'log', temp: parseFloat(tp[1] + '.' + (tp[2] || 0)) });
     const reac = /refuse|pas aime|recrache|pas voulu/.test(c) ? 'refuse' : /adore|aime|tout mange|bien mange/.test(c) ? 'adore' : /bof/.test(c) ? 'ok' : undefined;
     if (!evs.length && reac && prev) { prev.evs.filter(e => e.type === 'solid').forEach(e => e.reaction = reac); }
-    if (!evs.length && t != null && prev && !prev.hasTime) { prev.evs.forEach(e => e.start = t); prev.hasTime = true; continue; }
-    evs.forEach(e => { e.start = at; out.push(e); });
+    if (!evs.length && t != null && prev && !prev.hasTime) { prev.evs.forEach(e => { if (e.op !== 'range') e.start = t; }); prev.hasTime = true; continue; }
+    evs.forEach(e => { if (e.op !== 'range') e.start = at; out.push(e); });
     if (evs.length) prev = { evs, hasTime: t != null };
   }
   return out;
@@ -1021,12 +1084,16 @@ function pairActs(acts) {
   const out = [];
   for (let i = 0; i < acts.length; i++) {
     const a = acts[i];
-    if (a.op === 'start' && TYPES[a.type].timer) {
-      const j = acts.findIndex((b, k) => k > i && b.type === a.type && (b.op === 'stop' || b.op === 'start'));
-      if (j > i && acts[j].op === 'stop') {
-        const b = acts[j], r = Object.assign({}, a, { op: 'range', end: Math.max(b.start, a.start + MIN) });
-        if (b.amount) r.amount = b.amount;
-        out.push(r); acts.splice(j, 1); continue;
+    if ((a.op === 'start' || a.op === 'stop') && TYPES[a.type].timer) {
+      const want = a.op === 'start' ? 'stop' : 'start';
+      const j = acts.findIndex((b, k) => k > i && b.type === a.type && b.op === want);
+      if (j > i && (a.op === 'stop' ? !activeOf(a.type) : true)) {
+        const b = acts[j], st = a.op === 'start' ? a : b, en = a.op === 'start' ? b : a;
+        if (en.start > st.start) {
+          const r = Object.assign({}, st, { op: 'range', end: Math.max(en.start, st.start + MIN) });
+          if (en.amount) r.amount = en.amount;
+          out.push(r); acts.splice(j, 1); continue;
+        }
       }
     }
     out.push(a);
