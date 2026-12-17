@@ -336,6 +336,7 @@ html[dir=rtl] .predict::after{right:auto!important;left:32%!important}
 
 #toast{display:flex;align-items:center;gap:8px;background:var(--ink)!important;color:var(--bg)!important;font-weight:800;transform:translate(-50%,12px);transition:opacity .25s,transform .3s cubic-bezier(.3,.7,.3,1)}
 #toast.show{transform:translate(-50%,0)}
+.okc.err{background:#f3cf7a}.okc.err path{stroke-dasharray:0;stroke-dashoffset:0;d:path('M8 3.5v5.5M8 12v.3')}
 .okc{flex:none;width:22px;height:22px;border-radius:50%;background:var(--green,#8fd4ac);display:grid;place-items:center}
 .okc path{stroke:#123222;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:14;stroke-dashoffset:14}
 #toast.show .okc path,.adj.on .okc path{animation:draw .4s .1s ease forwards}
@@ -510,7 +511,8 @@ function clock(ms) { const s = Math.floor(Math.max(0, ms) / 1000), h = Math.floo
 function toInput(t) { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
 const fromInput = v => v ? new Date(v).getTime() : null;
 let toastTimer;
-function toast(msg) { const t = $('#toast'); t.innerHTML = `<span class="okc"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span>${esc(msg)}</span>`; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+const TOAST_ERR = /doit être|Indique|impossible|indisponible|erreur/i;
+function toast(msg) { const t = $('#toast'); t.innerHTML = `<span class="okc${TOAST_ERR.test(msg) ? ' err' : ''}"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7"/></svg></span><span>${esc(msg)}</span>`; t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
 
 /* ---------- Types d'entrées ---------- */
 // Icônes dessinées au trait (pas d'emoji), couleur = couleur du texte
@@ -865,7 +867,7 @@ function openForm(type, ev, preset) {
     }
     if (!o.start) return toast("Indique l'heure");
     if (!t.timer && !t.fields.includes('end')) o.end = o.start; // biberon, couche… : un instant, pas une durée
-    if (o.end && o.end <= o.start) return toast('La fin doit être après le début');
+    else if (o.end && o.end <= o.start) return toast('La fin doit être après le début');
     if (ev) state.events = state.events.map(x => x.id === ev.id ? o : x); else state.events.push(o);
     save(); closeModal(); render(); toast('Enregistré');
   };
