@@ -1642,15 +1642,27 @@ const isNight = t => { const h = new Date(t).getHours(); return h >= 19 || h < 5
 function wakeGuess() {
   const sa = activeOf('sleep'); if (!sa) return null;
   const h = new Date(sa.start).getHours(), night = isNight(sa.start), lim = Date.now() - 14 * DAY;
-  const same = completedSleeps().filter(e => e.start >= lim && e.end - e.start >= 15 * MIN && isNight(e.start) === night && (night || Math.abs(new Date(e.start).getHours() - h) <= 2));
+  // même moment : la nuit, le 1er dodo du soir dure plus longtemps que ceux après un biberon de 2 h du matin
+  const nh = t => { const x = new Date(t).getHours(); return x < 12 ? x + 24 : x; };
+  const same = completedSleeps().filter(e => e.start >= lim && e.end - e.start >= 15 * MIN && isNight(e.start) === night && Math.abs((night ? nh(e.start) : new Date(e.start).getHours()) - (night ? nh(sa.start) : h)) <= 2);
   if (same.length < 4) return null;
   const typ = median(same.map(e => e.end - e.start));
   return { sa, typ, at: sa.start + typ, night, n: same.length };
 }
+// La nuit, il mange moins souvent que le jour : on calcule les deux rythmes séparément
+const nightFeed = t => { const h = new Date(t).getHours(); return h >= 21 || h < 6; };
+function gapsFor(list, night) {
+  const lim = Date.now() - 7 * DAY, g = [];
+  for (let i = 1; i < list.length; i++) if (list[i].start >= lim && nightFeed(list[i - 1].start) === night) {
+    const d = (list[i].start - list[i - 1].start) / MIN; if (d >= 60 && d <= (night ? 600 : 360)) g.push(d);
+  }
+  return g;
+}
 function feedGap() {
-  const b = state.events.filter(e => e.type === 'bottle' || e.type === 'breast').sort((x, y) => x.start - y.start), lim = Date.now() - 7 * DAY, g = [];
-  for (let i = 1; i < b.length; i++) if (b[i].start >= lim) { const d = (b[i].start - b[i - 1].start) / MIN; if (d >= 60 && d <= 360) g.push(d); }
-  return g.length >= 6 ? { gap: median(g), last: b[b.length - 1] } : null;
+  const b = state.events.filter(e => e.type === 'bottle' || e.type === 'breast').sort((x, y) => x.start - y.start), last = b[b.length - 1];
+  if (!last) return null;
+  const night = nightFeed(last.start), g = gapsFor(b, night);
+  return g.length >= (night ? 3 : 6) ? { gap: median(g), last, night } : null;
 }
 const dayStarts = n => Array.from({ length: n }, (_, k) => startOfDay(Date.now() - (k + 1) * DAY));
 const inDay = (e, d0) => e.start >= d0 && e.start < startOfDay(d0 + 26 * HOUR);
@@ -1766,12 +1778,14 @@ function insights() {
 }
 const IC_CLS = { sun: 't-solid', bulb: 't-solid', cry: 't-breast' };
 function insightSig(list, days) { return list.length ? list[0].id + '|' + list[0].title : days < 7 ? 'learn' : ''; }
-let insIdx = 0;
+let insIdx = 0, insForce = false;
 function renderInsight() {
   const el = $('#insight'), btn = $('#bulbBtn'); if (!el) return;
   const list = insights(), days = trackedDays(), sig = insightSig(list, days);
-  const urgent = list.length && list[0].pri >= 90, hidden = !sig || (state.settings.insOff === sig && !urgent);
-  if (btn) { btn.hidden = !sig; btn.classList.toggle('on', !!sig && hidden); }
+  const urgent = list.length && list[0].pri >= 90, nm = new Date().getHours() * 60 + new Date().getMinutes();
+  const n0 = notifCfg(), calm = n0.quiet ? quietAt(Date.now()) : (nm >= 1320 || nm < 420);
+  const hidden = !sig || ((state.settings.insOff === sig || (calm && !insForce)) && !urgent);
+  if (btn) { btn.hidden = !sig; btn.classList.toggle('on', !!sig && hidden && !calm); }
   if (hidden || !list.length) { el.innerHTML = ''; return; }
   if (insIdx >= list.length) insIdx = 0;
   const it = list[insIdx], n = list.length;
@@ -1781,7 +1795,7 @@ function renderInsight() {
     <div class="ifoot">${it.why ? `<button type="button" class="linkbtn" id="moreIns">Pourquoi ? ›</button>` : '<span></span>'}${n > 1 ? `<div class="inav"><button type="button" id="insPrev" aria-label="Précédente">‹</button><span>${insIdx + 1}/${n}</span><button type="button" id="insNext" aria-label="Suivante">›</button></div>` : ''}</div></div>`;
   if ($('#moreIns')) $('#moreIns').onclick = () => openInsights([it]);
   if ($('#insPrev')) { $('#insPrev').onclick = () => { insIdx = (insIdx - 1 + n) % n; renderInsight(); }; $('#insNext').onclick = () => { insIdx = (insIdx + 1) % n; renderInsight(); }; }
-  if ($('#insX')) $('#insX').onclick = () => { state.settings.insOff = sig; save(); renderInsight(); };
+  if ($('#insX')) $('#insX').onclick = () => { insForce = false; state.settings.insOff = sig; save(); renderInsight(); };
 }
 function openInsights(list) {
   showModal(`<h2>${IC('bulb')} Mes intuitions</h2>${list.map(i => `<div class="nsec"><div class="ihead"><span class="nic ${IC_CLS[i.ic] || 't-' + i.ic}">${IC(i.ic)}</span><div><b>${esc(i.title)}</b><p>${esc(i.text)}</p><small>${esc(i.why)}</small></div></div></div>`).join('')}
@@ -1884,10 +1898,9 @@ function bottleNext() {
   if (activeOf('bottle')) return null;
   const b = state.events.filter(e => e.type === 'bottle').sort((x, y) => x.start - y.start), last = b[b.length - 1];
   if (!last) return null;
-  const n = notifCfg(), since = Date.now() - 7 * DAY, gaps = [];
-  for (let i = 1; i < b.length; i++) if (b[i].start >= since) { const g = (b[i].start - b[i - 1].start) / MIN; if (g >= 60 && g <= 360) gaps.push(g); }
-  gaps.sort((x, y) => x - y);
-  const every = n.bottleEvery !== 'auto' ? +n.bottleEvery * 60 : gaps.length >= 4 ? gaps[Math.floor(gaps.length / 2)] : 180;
+  const n = notifCfg(), night = nightFeed(last.start), gaps = gapsFor(b, night);
+  if (n.bottleEvery === 'auto' && night && gaps.length < 3) return null; // pas assez de nuits notées : on ne devine pas
+  const every = n.bottleEvery !== 'auto' ? +n.bottleEvery * 60 : gaps.length >= 4 ? median(gaps) : 180;
   return { at: last.start + every * MIN, last };
 }
 let notifTimer = null, notifLast = null;
@@ -2194,7 +2207,7 @@ document.addEventListener('click', e => {
   const q = e.target.closest('[data-type]');
   if (q && q.dataset.type === 'health') return openHealth();
   if (q && q.dataset.type === 'solid') return showTab('journal');
-  if (e.target.closest('#bulbBtn')) { state.settings.insOff = ''; save(); showTab('home'); renderInsight(); return; }
+  if (e.target.closest('#bulbBtn')) { insForce = true; state.settings.insOff = ''; save(); showTab('home'); renderInsight(); return; }
   if (q && Date.now() - (window.__swipeAt || 0) < 350) return;
   if (q) { const type = q.dataset.type; return TYPES[type].timer || type === 'bottle' || type === 'diaper' ? quickLog(type) : openForm(type); }
   const st = e.target.closest('[data-stop]'); if (st) { const a = state.events.find(x => x.id === st.dataset.stop); return a && openQuick(a.type, a); }
